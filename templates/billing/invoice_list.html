@@ -1,0 +1,145 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Tax Invoices – SpaTrack{% endblock %}
+{% block page_title %}Invoices & Billing Ledger{% endblock %}
+{% block page_subtitle %}Manage sequential tax invoices, collections, tax breakdowns and balances{% endblock %}
+
+{% block dashboard_content %}
+<!-- KPI Financial Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="stat-label">Total Invoiced Gross</div>
+            <div class="stat-value">₹{{ total_billed|floatformat:2 }}</div>
+            <small class="text-muted"><i class="bi bi-receipt me-1"></i>Cumulative billings</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="stat-label">Total Collected</div>
+            <div class="stat-value text-success">₹{{ total_collected|floatformat:2 }}</div>
+            <small class="text-success"><i class="bi bi-check-circle me-1"></i>Settled payments</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="stat-label">Total Outstanding Balance</div>
+            <div class="stat-value text-danger">₹{{ total_outstanding|floatformat:2 }}</div>
+            <small class="text-danger"><i class="bi bi-hourglass-split me-1"></i>Pending receivables</small>
+        </div>
+    </div>
+</div>
+
+<!-- Search & Filters -->
+<div class="spa-card mb-4 p-3">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <div class="input-group">
+                <span class="input-group-text" style="background-color: var(--spatrack-warm-cream); border-color: var(--spatrack-light-brown);">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Search invoice #, guest name, phone, booking ref...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select" onchange="this.form.submit()">
+                <option value="">-- All Payment Statuses --</option>
+                {% for key, val in status_choices %}
+                    <option value="{{ key }}" {% if status_filter == key %}selected{% endif %}>{{ val }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="date" value="{{ date_filter }}" class="form-control" onchange="this.form.submit()">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-secondary-spa w-100">Filter</button>
+            {% if search_q or status_filter or date_filter %}
+                <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-spa" title="Clear Filters"><i class="bi bi-x-lg"></i></a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Invoices Table -->
+<div class="spa-card">
+    <div class="spa-card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-spa mb-0">
+                <thead>
+                    <tr>
+                        <th>Invoice #</th>
+                        <th>Invoice Date</th>
+                        <th>Guest Name</th>
+                        <th>Appt Ref</th>
+                        <th>Total Amount</th>
+                        <th>Paid</th>
+                        <th>Balance</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if invoices %}
+                        {% for inv in invoices %}
+                        <tr>
+                            <td class="fw-bold">
+                                <a href="{% url 'billing:invoice_detail' inv.pk %}" class="text-decoration-none">
+                                    {{ inv.invoice_number }}
+                                </a>
+                            </td>
+                            <td>{{ inv.invoice_date|date:"d-M-Y" }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ inv.customer_name }}</div>
+                                <small class="text-muted">{{ inv.customer_phone }}</small>
+                            </td>
+                            <td>
+                                {% if inv.appointment %}
+                                    <span class="badge badge-spa">#{{ inv.appointment.booking_reference }}</span>
+                                {% else %}
+                                    –
+                                {% endif %}
+                            </td>
+                            <td class="fw-bold">₹{{ inv.grand_total|floatformat:2 }}</td>
+                            <td class="text-success">₹{{ inv.paid_amount|floatformat:2 }}</td>
+                            <td class="{% if inv.balance_amount > 0 %}text-danger fw-semibold{% else %}text-muted{% endif %}">
+                                ₹{{ inv.balance_amount|floatformat:2 }}
+                            </td>
+                            <td>
+                                {% if inv.payment_status == 'PAID' %}
+                                    <span class="badge badge-success-spa">Paid</span>
+                                {% elif inv.payment_status == 'PARTIAL' %}
+                                    <span class="badge badge-warning-spa">Partial</span>
+                                {% else %}
+                                    <span class="badge badge-danger-spa">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'billing:invoice_detail' inv.pk %}" class="btn btn-outline-spa" title="Preview / Print A4">
+                                        <i class="bi bi-printer"></i>
+                                    </a>
+                                    <a href="{% url 'billing:invoice_thermal' inv.pk %}" class="btn btn-outline-spa" title="80mm POS Thermal Receipt">
+                                        <i class="bi bi-receipt"></i>
+                                    </a>
+                                    <a href="{% url 'billing:invoice_pdf' inv.pk %}" class="btn btn-outline-spa" title="Download PDF">
+                                        <i class="bi bi-download"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="9" class="text-center py-5 text-muted">
+                                <i class="bi bi-receipt fs-2 d-block mb-2" style="color: var(--spatrack-gold-beige);"></i>
+                                No invoices found matching the current criteria.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

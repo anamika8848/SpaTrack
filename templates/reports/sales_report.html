@@ -1,0 +1,94 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Sales &amp; Revenue Report – SpaTrack{% endblock %}
+{% block page_title %}Sales &amp; Invoicing Report{% endblock %}
+{% block page_subtitle %}Period: {{ start_date|date:"d M Y" }} to {{ end_date|date:"d M Y" }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="{% url 'reports:overview' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Reports
+    </a>
+    <a href="?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&export=csv" class="btn btn-primary-spa btn-sm">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export to CSV
+    </a>
+</div>
+
+<!-- Sales Metrics -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Total Invoiced</div>
+            <div class="stat-value">₹{{ sales.total_invoiced|floatformat:2 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Collected Payments</div>
+            <div class="stat-value">₹{{ sales.total_collected|floatformat:2 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Total GST / Taxes</div>
+            <div class="stat-value">₹{{ sales.total_tax|floatformat:2 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Invoices Issued</div>
+            <div class="stat-value">{{ sales.invoice_count }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="spa-card p-0">
+    <div class="table-responsive">
+        <table class="table table-spa mb-0">
+            <thead>
+                <tr>
+                    <th>Invoice No</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Subtotal</th>
+                    <th>Tax</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if invoices %}
+                    {% for inv in invoices %}
+                    <tr>
+                        <td class="fw-bold"><a href="{% url 'billing:invoice_detail' inv.pk %}" style="color: var(--spatrack-primary-brown);">{{ inv.invoice_number }}</a></td>
+                        <td>{{ inv.invoice_date|date:"d M Y" }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ inv.customer.full_name }}</div>
+                            <small class="text-muted">{{ inv.customer.customer_code }}</small>
+                        </td>
+                        <td>₹{{ inv.subtotal|floatformat:2 }}</td>
+                        <td>₹{{ inv.total_tax|floatformat:2 }}</td>
+                        <td class="fw-bold">₹{{ inv.grand_total|floatformat:2 }}</td>
+                        <td class="text-success fw-semibold">₹{{ inv.paid_amount|floatformat:2 }}</td>
+                        <td>
+                            {% if inv.payment_status == 'PAID' %}
+                                <span class="badge badge-success-spa">Paid</span>
+                            {% elif inv.payment_status == 'PARTIAL' %}
+                                <span class="badge badge-warning-spa">Partial</span>
+                            {% else %}
+                                <span class="badge badge-danger-spa">Pending</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">No invoices found for this date period.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

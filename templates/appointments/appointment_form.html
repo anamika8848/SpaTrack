@@ -1,0 +1,720 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}New Appointment – SpaTrack{% endblock %}
+{% block page_title %}New Appointment Booking{% endblock %}
+{% block page_subtitle %}Multi-service scheduling, therapist assignment and walk-in console{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-container-responsive">
+<form method="post" id="appointmentBookingForm" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="items_payload" id="itemsPayloadInput" value="[]">
+    <input type="hidden" name="source" value="WALK_IN">
+
+    <div class="row g-4 align-items-start">
+        <!-- Left Column: Customer & Scheduling Details -->
+        <div class="col-lg-7 col-xl-7">
+            <!-- Step 1: Customer & Date Selection -->
+            <div class="spa-card mb-4">
+                <div class="spa-card-header d-flex justify-content-between align-items-center" style="display: flex !important; justify-content: space-between !important; align-items: center !important;">
+                    <h3 class="h6 mb-0 brand-font">
+                        <i class="bi bi-person-check me-2" style="color: var(--spatrack-gold-beige);"></i> 1. Guest & Booking Schedule
+                    </h3>
+                    <button type="button" class="btn btn-gold-spa btn-sm flex-shrink-0" data-bs-toggle="modal" data-bs-target="#quickCustomerModal" style="white-space: nowrap !important; flex-shrink: 0 !important;">
+                        <i class="bi bi-person-plus me-1"></i> Register Walk-in Guest
+                    </button>
+                </div>
+                <div class="spa-card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label class="form-label">Select Client <span class="text-danger">*</span></label>
+                            <select name="customer_id" id="customerSelect" class="form-select" required>
+                                <option value="">-- Choose Existing Client --</option>
+                                {% for cust in customers %}
+                                    <option value="{{ cust.id }}" data-phone="{{ cust.phone }}">
+                                        {{ cust.full_name }} ({{ cust.customer_code }} – {{ cust.phone }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label class="form-label">Appointment Date <span class="text-danger">*</span></label>
+                            <input type="date" name="appointment_date" id="appointmentDate" class="form-control" value="{{ today_date }}" required min="{{ today_date }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Scheduling Preference</label>
+                            <select name="is_simultaneous" id="schedulingMode" class="form-select">
+                                <option value="false" selected>Sequential Treatments (One after another - Standard)</option>
+                                <option value="true">Simultaneous Treatments (Concurrent therapists)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Start Time <span class="text-danger">*</span></label>
+                            <input type="time" name="start_time" id="startTimeInput" class="form-control" value="{{ default_start_time }}" required>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Special Notes / Requests</label>
+                            <textarea name="notes" class="form-control" rows="2" placeholder="Guest requests, aroma preferences, special medical attention..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Selected Services Table & Automatic Therapist Assignment -->
+            <div class="spa-card mb-4">
+                <div class="spa-card-header d-flex justify-content-between align-items-center" style="display: flex !important; justify-content: space-between !important; align-items: center !important;">
+                    <h3 class="h6 mb-0 brand-font">
+                        <i class="bi bi-list-check me-2" style="color: var(--spatrack-gold-beige);"></i> 2. Selected Services & Assigned Therapists
+                    </h3>
+                    <span class="badge badge-gold flex-shrink-0" id="selectedCountBadge" style="white-space: nowrap !important; flex-shrink: 0 !important;">0 Services</span>
+                </div>
+                <div class="spa-card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-spa mb-0" id="selectedServicesTable">
+                            <thead>
+                                <tr>
+                                    <th>Service</th>
+                                    <th>Therapist Assignment</th>
+                                    <th>Duration</th>
+                                    <th>Price</th>
+                                    <th class="text-end">Remove</th>
+                                </tr>
+                            </thead>
+                            <tbody id="selectedServicesBody">
+                                <tr id="emptyServicesRow">
+                                    <td colspan="5" class="text-center py-4 text-muted small">
+                                        No treatments added yet. Choose from the catalog on the right.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Live Summary Totals Bar -->
+                <div class="p-3 border-top" style="background-color: var(--spatrack-warm-cream); border-color: var(--spatrack-light-brown) !important;">
+                    <div class="row g-2 text-center text-md-start">
+                        <div class="col-6 col-md-3">
+                            <small class="text-muted d-block">Total Duration</small>
+                            <span class="fw-bold" id="totalDurationDisplay">0 mins</span>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <small class="text-muted d-block">Subtotal (MRP)</small>
+                            <span class="fw-bold" id="subtotalDisplay">₹0.00</span>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <small class="text-muted d-block">Discount Savings</small>
+                            <span class="fw-bold text-success" id="discountDisplay">-₹0.00</span>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <small class="text-muted d-block">Grand Total (incl. GST)</small>
+                            <span class="fs-5 fw-bold" style="color: var(--spatrack-primary-brown);" id="grandTotalDisplay">₹0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2.5: Assigned Therapist Information Card Container (Requirement 3) -->
+            <div id="therapistAssignmentSection" class="spa-card mb-4 d-none" style="background: linear-gradient(135deg, var(--spatrack-warm-cream), #FAF6F0); border: 2px solid var(--spatrack-gold-beige);">
+                <div class="spa-card-header d-flex justify-content-between align-items-center" style="display: flex !important; justify-content: space-between !important; align-items: center !important;">
+                    <h3 class="h6 mb-0 brand-font" style="color: var(--spatrack-primary-brown);">
+                        <i class="bi bi-person-badge me-2" style="color: var(--spatrack-gold-beige);"></i> Assigned Therapist & Treatment Schedule
+                    </h3>
+                    <span class="badge badge-gold flex-shrink-0" id="therapistAssignmentBadge" style="white-space: nowrap !important; flex-shrink: 0 !important;">Intelligently Assigned</span>
+                </div>
+                <div class="spa-card-body p-4">
+                    <div id="therapistCardsList" class="d-flex flex-column gap-3">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Time Slots Availability Generator -->
+            <div class="spa-card mb-4">
+                <div class="spa-card-header d-flex justify-content-between align-items-center" style="display: flex !important; justify-content: space-between !important; align-items: center !important;">
+                    <h3 class="h6 mb-0 brand-font">
+                        <i class="bi bi-clock-history me-2" style="color: var(--spatrack-gold-beige);"></i> 3. Recommended Available Time Slots
+                    </h3>
+                    <button type="button" class="btn btn-outline-spa btn-sm d-inline-flex align-items-center flex-shrink-0" id="btnCheckSlots" style="white-space: nowrap !important; flex-shrink: 0 !important;">
+                        <i class="bi bi-arrow-repeat me-1"></i> Scan Available Slots
+                    </button>
+                </div>
+                <div class="spa-card-body p-4">
+                    <div id="slotsContainer" class="d-flex flex-wrap gap-2">
+                        <span class="text-muted small">Add services above and click 'Scan Available Slots' to check therapist schedules.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'appointments:calendar' %}" class="btn btn-outline-spa">Cancel</a>
+                <button type="submit" class="btn btn-primary-spa px-5 py-2 fw-semibold" id="btnConfirmBooking">
+                    <i class="bi bi-check2-circle me-1"></i> Confirm Booking
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Column: Product & Service Catalog Browser -->
+        <div class="col-lg-5 col-xl-5">
+            <div class="sticky-top-rail">
+                <div class="spa-card">
+                    <div class="spa-card-header p-2 p-sm-3">
+                        <!-- Tabs for Services vs Packages -->
+                        <ul class="nav nav-pills nav-fill catalog-nav-pills gap-1" id="catalogTabs" role="tablist">
+                            <li class="nav-item">
+                                <button class="nav-link active py-2 btn-sm" id="services-tab" data-bs-toggle="pill" data-bs-target="#servicesPanel" type="button">
+                                    <i class="bi bi-stars me-1"></i> Individual Services
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link py-2 btn-sm" id="packages-tab" data-bs-toggle="pill" data-bs-target="#packagesPanel" type="button">
+                                    <i class="bi bi-gift me-1"></i> Ritual Packages
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="spa-card-body p-3">
+                        <!-- Search Input -->
+                        <div class="mb-3">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white" style="border-color: var(--spatrack-light-brown);">
+                                    <i class="bi bi-search text-muted"></i>
+                                </span>
+                                <input type="text" id="catalogSearchInput" class="form-control form-control-sm" placeholder="Filter services by name...">
+                            </div>
+                        </div>
+
+                        <div class="tab-content" id="catalogTabContent">
+                            <!-- Services Tab Panel -->
+                            <div class="tab-pane fade show active" id="servicesPanel">
+                                <div class="d-flex flex-column gap-2 service-catalog-scroll" id="servicesListContainer">
+                                    {% for srv in services %}
+                                    <div class="p-3 rounded service-catalog-item d-flex justify-content-between align-items-center gap-3"
+                                         style="background-color: var(--spatrack-warm-cream);"
+                                         data-name="{{ srv.name|lower }}"
+                                         data-id="{{ srv.id }}"
+                                         data-mrp="{{ srv.original_price }}"
+                                         data-offer="{{ srv.offer_price }}"
+                                         data-tax="{{ srv.tax_percentage }}"
+                                         data-duration="{{ srv.duration_minutes }}">
+                                        <div class="flex-grow-1 min-w-0">
+                                            <span class="badge badge-gold mb-1" style="font-size: 0.7rem;">{{ srv.category.name }}</span>
+                                            <h4 class="h6 mb-1 brand-font text-truncate" title="{{ srv.name }}">{{ srv.name }}</h4>
+                                            <div class="small text-muted d-flex align-items-center flex-wrap gap-2">
+                                                <span><i class="bi bi-clock me-1"></i>{{ srv.duration_minutes }}m</span>
+                                                <span class="text-muted">&bull;</span>
+                                                <span class="fw-bold" style="color: var(--spatrack-primary-brown);">₹{{ srv.offer_price|floatformat:0 }}</span>
+                                                {% if srv.original_price > srv.offer_price %}
+                                                    <span class="text-decoration-line-through text-muted small">₹{{ srv.original_price|floatformat:0 }}</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <button type="button" class="btn btn-primary-spa btn-sm btn-add-service align-self-center px-3" data-id="{{ srv.id }}">
+                                            <i class="bi bi-plus-lg me-1"></i>Add
+                                        </button>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Packages Tab Panel -->
+                            <div class="tab-pane fade" id="packagesPanel">
+                                <div class="d-flex flex-column gap-2 service-catalog-scroll">
+                                    {% for pkg in packages %}
+                                    <div class="p-3 rounded service-catalog-item" style="background-color: var(--spatrack-warm-cream); border-color: var(--spatrack-gold-beige) !important;">
+                                        <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+                                            <div class="min-w-0">
+                                                <span class="badge badge-gold mb-1">{{ pkg.package_code }}</span>
+                                                <h4 class="h6 mb-1 brand-font">{{ pkg.name }}</h4>
+                                            </div>
+                                            <span class="fw-bold fs-6 flex-shrink-0" style="color: var(--spatrack-primary-brown);">₹{{ pkg.package_price|floatformat:0 }}</span>
+                                        </div>
+                                        <p class="small text-muted mb-2">{{ pkg.description|truncatewords:15 }}</p>
+                                        <div class="small mb-2 d-flex flex-wrap gap-1 align-items-center">
+                                            <strong class="me-1">Includes ({{ pkg.services.count }}):</strong>
+                                            {% for s in pkg.services.all %}
+                                                <span class="badge badge-spa">{{ s.name }}</span>
+                                            {% endfor %}
+                                        </div>
+                                        <div class="text-end pt-1">
+                                            <button type="button" class="btn btn-gold-spa btn-sm btn-add-package"
+                                                    data-package-id="{{ pkg.id }}"
+                                                    data-service-ids="{% for s in pkg.services.all %}{{ s.id }}{% if not forloop.last %},{% endif %}{% endfor %}">
+                                                <i class="bi bi-plus-circle me-1"></i> Add Entire Package
+                                            </button>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+</div>
+
+<!-- Modal: Quick Register Walk-In Guest -->
+<div class="modal fade" id="quickCustomerModal" tabindex="-1" aria-labelledby="quickCustomerModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="background-color: var(--spatrack-soft-cream); border: 1px solid var(--spatrack-light-brown);">
+            <div class="modal-header" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-warm-cream); border-bottom: 2px solid var(--spatrack-gold-beige);">
+                <h5 class="modal-title h6 brand-font text-white" id="quickCustomerModalLabel">
+                    <i class="bi bi-person-plus me-2" style="color: var(--spatrack-gold-beige);"></i> Fast Walk-In Guest Registration
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="quickCustomerForm">
+                    {% csrf_token %}
+                    <div id="quickCustomerError" class="alert alert-danger py-2 small d-none"></div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label">First Name <span class="text-danger">*</span></label>
+                            <input type="text" name="first_name" id="quickFirstName" class="form-control" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" name="last_name" id="quickLastName" class="form-control">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Contact Phone <span class="text-danger">*</span></label>
+                            <input type="text" name="phone" id="quickPhone" class="form-control" placeholder="+91 98765 43210" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Email (Optional)</label>
+                            <input type="email" name="email" id="quickEmail" class="form-control" placeholder="guest@example.com">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer" style="border-color: var(--spatrack-light-brown);">
+                <button type="button" class="btn btn-outline-spa btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary-spa btn-sm" id="btnSaveQuickCustomer">Save & Select Guest</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // State of selected services in the cart
+    let selectedServices = [];
+    let currentSchedule = [];
+
+    // Catalog lookup dictionary from embedded DOM
+    const catalogData = {};
+    document.querySelectorAll('.service-catalog-item').forEach(el => {
+        const id = parseInt(el.dataset.id);
+        catalogData[id] = {
+            id: id,
+            name: el.querySelector('h4').innerText,
+            duration: parseInt(el.dataset.duration),
+            mrp: parseFloat(el.dataset.mrp),
+            offer: parseFloat(el.dataset.offer),
+            tax: parseFloat(el.dataset.tax),
+        };
+    });
+
+    // Master list of available qualified therapists
+    const allTherapists = [
+        {% for t in therapists %}
+        {
+            id: {{ t.id }},
+            name: "{{ t.full_name|escapejs }}",
+            code: "{{ t.therapist_code|escapejs }}",
+            specialization: "{{ t.specialization|escapejs }}",
+            experience: {{ t.experience_years }},
+            phone: "{{ t.phone|default:''|escapejs }}",
+            qualifiedServices: [{% for s in t.qualified_services.all %}{{ s.id }}{% if not forloop.last %},{% endif %}{% endfor %}]
+        },
+        {% endfor %}
+    ];
+
+    // Add Service to selected table
+    function addService(serviceId, packageId = null) {
+        const srv = catalogData[serviceId];
+        if (!srv) return;
+
+        selectedServices.push({
+            service_id: srv.id,
+            name: srv.name,
+            duration: srv.duration,
+            mrp: srv.mrp,
+            offer: srv.offer,
+            tax: srv.tax,
+            therapist_id: 'ANY', // Default automatic therapist assignment
+            package_id: packageId,
+            notes: ''
+        });
+
+        renderSelectedServices();
+        scanAndAssign();
+    }
+
+    // Remove Service from cart
+    function removeService(index) {
+        selectedServices.splice(index, 1);
+        renderSelectedServices();
+        if (selectedServices.length > 0) {
+            scanAndAssign();
+        } else {
+            document.getElementById('therapistAssignmentSection').classList.add('d-none');
+            document.getElementById('slotsContainer').innerHTML = '<span class="text-muted small">Add services above and click \'Scan Available Slots\' to check therapist schedules.</span>';
+        }
+    }
+
+    // Update assigned therapist for a service manually by Staff
+    function updateTherapist(index, therapistVal) {
+        selectedServices[index].therapist_id = therapistVal;
+        document.getElementById('itemsPayloadInput').value = JSON.stringify(selectedServices);
+        // Recalculate schedule with the manual preference
+        scanAndAssign(document.getElementById('startTimeInput').value);
+    }
+
+    // Render table rows & recalculate totals
+    function renderSelectedServices() {
+        const tbody = document.getElementById('selectedServicesBody');
+
+        if (selectedServices.length === 0) {
+            tbody.innerHTML = `
+                <tr id="emptyServicesRow">
+                    <td colspan="5" class="text-center py-4 text-muted small">
+                        No treatments added yet. Choose from the catalog on the right.
+                    </td>
+                </tr>`;
+            updateTotals(0, 0, 0, 0);
+            document.getElementById('selectedCountBadge').innerText = '0 Services';
+            document.getElementById('itemsPayloadInput').value = '[]';
+            document.getElementById('therapistAssignmentSection').classList.add('d-none');
+            return;
+        }
+
+        let html = '';
+        let totalDur = 0;
+        let totalMrp = 0;
+        let totalOffer = 0;
+        let totalTax = 0;
+
+        selectedServices.forEach((item, idx) => {
+            totalDur += item.duration;
+            totalMrp += item.mrp;
+            totalOffer += item.offer;
+            const itemTax = (item.offer * item.tax) / 100.0;
+            totalTax += itemTax;
+
+            // Qualified therapists for this service
+            const qualified = allTherapists.filter(t => t.qualifiedServices.includes(item.service_id));
+            let therapistOptions = `<option value="ANY" ${item.therapist_id === 'ANY' ? 'selected' : ''}>✨ Any Available Therapist (Auto-Assign)</option>`;
+            qualified.forEach(t => {
+                const expText = `${t.experience} ${t.experience === 1 ? 'year' : 'years'} experience`;
+                therapistOptions += `<option value="${t.id}" ${item.therapist_id == t.id ? 'selected' : ''}>${t.name} (${expText})</option>`;
+            });
+
+            html += `
+                <tr data-service-index="${idx}">
+                    <td>
+                        <div class="fw-semibold">${item.name}</div>
+                        ${item.package_id ? '<span class="badge badge-gold" style="font-size: 0.65rem;">Package Item</span>' : ''}
+                    </td>
+                    <td style="min-width: 200px;">
+                        <select class="form-select form-select-sm therapist-select w-100" id="therapistSelect_${idx}" onchange="updateTherapist(${idx}, this.value)">
+                            ${therapistOptions}
+                        </select>
+                    </td>
+                    <td>${item.duration} mins</td>
+                    <td>
+                        <div class="fw-bold">₹${item.offer.toFixed(2)}</div>
+                        ${item.mrp > item.offer ? `<small class="text-muted text-decoration-line-through">₹${item.mrp.toFixed(2)}</small>` : ''}
+                    </td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removeService(${idx})">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        tbody.innerHTML = html;
+        const grandTotal = totalOffer + totalTax;
+        const discount = (totalMrp > totalOffer) ? (totalMrp - totalOffer) : 0;
+
+        updateTotals(totalDur, totalMrp, discount, grandTotal);
+        document.getElementById('selectedCountBadge').innerText = `${selectedServices.length} Service(s)`;
+        document.getElementById('itemsPayloadInput').value = JSON.stringify(selectedServices);
+    }
+
+    function updateTotals(duration, subtotal, discount, grandTotal) {
+        const isSimul = document.getElementById('schedulingMode').value === 'true';
+        let displayDuration = duration;
+        if (isSimul && selectedServices.length > 0) {
+            displayDuration = Math.max(...selectedServices.map(s => s.duration));
+        }
+        document.getElementById('totalDurationDisplay').innerText = `${displayDuration} mins`;
+        document.getElementById('subtotalDisplay').innerText = `₹${subtotal.toFixed(2)}`;
+        document.getElementById('discountDisplay').innerText = `-₹${discount.toFixed(2)}`;
+        document.getElementById('grandTotalDisplay').innerText = `₹${grandTotal.toFixed(2)}`;
+    }
+
+    // Interactive Scan & Intelligent Therapist Assignment
+    function scanAndAssign(preferredStartTime = null) {
+        if (selectedServices.length === 0) return;
+
+        const dateVal = document.getElementById('appointmentDate').value;
+        const startTimeVal = preferredStartTime || document.getElementById('startTimeInput').value || '10:00';
+        const isSimul = document.getElementById('schedulingMode').value;
+        const srvIds = selectedServices.map(s => s.service_id).join(',');
+        const assignedTherapists = selectedServices.map(s => s.therapist_id || 'ANY').join(',');
+
+        const container = document.getElementById('slotsContainer');
+        const cardsContainer = document.getElementById('therapistCardsList');
+        const section = document.getElementById('therapistAssignmentSection');
+
+        fetch(`{% url 'appointments:api_availability' %}?date=${dateVal}&services=${srvIds}&simultaneous=${isSimul}&start_time=${startTimeVal}&assigned_therapists=${assignedTherapists}`)
+            .then(res => res.json())
+            .then(data => {
+                // 1. Render recommended time slot buttons
+                if (data.slots && data.slots.length > 0) {
+                    let slotsHtml = '';
+                    data.slots.forEach(slot => {
+                        const isSelected = (slot === startTimeVal);
+                        const btnClass = isSelected ? 'btn-primary-spa active-slot' : 'btn-outline-spa';
+                        const activeStyle = isSelected ? 'background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige); border: 2px solid var(--spatrack-gold-beige); font-weight: 700; box-shadow: 0 2px 6px rgba(59,36,24,0.3);' : '';
+                        slotsHtml += `
+                            <button type="button" class="btn ${btnClass} btn-sm slot-btn" style="${activeStyle}" onclick="selectSlot('${slot}')">
+                                <i class="bi bi-clock me-1"></i> ${slot}
+                            </button>
+                        `;
+                    });
+                    container.innerHTML = slotsHtml;
+                } else {
+                    container.innerHTML = `<span class="text-danger small"><i class="bi bi-exclamation-triangle me-1"></i>No contiguous slots available on ${dateVal} for all selected services. Try another date or adjust timings.</span>`;
+                }
+
+                // 2. Render Therapist Assignment Display & update dropdowns
+                if (data.schedule && data.schedule.length > 0) {
+                    currentSchedule = data.schedule;
+                    section.classList.remove('d-none');
+                    let cardsHtml = '';
+
+                    data.schedule.forEach((item, idx) => {
+                        const t = item.assigned_therapist;
+                        const sel = document.getElementById(`therapistSelect_${idx}`);
+
+                        // Update dropdown with available options for this slot
+                        if (sel) {
+                            let optsHtml = `<option value="ANY" ${(!selectedServices[idx] || selectedServices[idx].therapist_id === 'ANY') ? 'selected' : ''}>✨ Any Available Therapist (Auto-Assign)</option>`;
+                            
+                            // Eligible therapists for this specific slot
+                            if (item.eligible_therapists && item.eligible_therapists.length > 0) {
+                                item.eligible_therapists.forEach(elT => {
+                                    const isSel = (t && t.id === elT.id);
+                                    const expText = `${elT.experience} ${elT.experience === 1 ? 'year' : 'years'} experience`;
+                                    optsHtml += `<option value="${elT.id}" ${isSel ? 'selected' : ''}>${elT.name} (${expText})</option>`;
+                                });
+                            }
+
+                            // Show unqualified or slot-conflicted therapists as disabled
+                            const eligibleIds = (item.eligible_therapists || []).map(x => x.id);
+                            allTherapists.forEach(anyT => {
+                                if (anyT.qualifiedServices.includes(item.service_id) && !eligibleIds.includes(anyT.id)) {
+                                    optsHtml += `<option value="${anyT.id}" disabled style="color: #999;">${anyT.name} (Unavailable)</option>`;
+                                }
+                            });
+
+                            sel.innerHTML = optsHtml;
+                        }
+
+                        // Update state
+                        if (t && selectedServices[idx]) {
+                            if (selectedServices[idx].therapist_id === 'ANY') {
+                                selectedServices[idx].therapist_id = t.id;
+                            }
+                        }
+
+                        // Build luxury therapist card
+                        if (t) {
+                            cardsHtml += `
+                                <div class="p-3 rounded shadow-sm" style="background-color: #FFFFFF; border: 1px solid var(--spatrack-light-brown);">
+                                    <div class="row align-items-center g-3">
+                                        <div class="col-auto">
+                                            <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 52px; height: 52px; background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige); font-size: 1.3rem; font-weight: 700;">
+                                                ${t.name ? t.name.charAt(0).toUpperCase() : 'T'}
+                                            </div>
+                                        </div>
+                                        <div class="col therapist-info-col">
+                                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                                <h4 class="h6 mb-0 brand-font" style="color: var(--spatrack-primary-brown);">${t.name}</h4>
+                                                <span class="badge badge-success-spa"><i class="bi bi-check-circle me-1"></i>${item.assignment_status || 'Eligible & Assigned'}</span>
+                                            </div>
+                                            <div class="small text-muted mb-1 text-wrap">
+                                                <i class="bi bi-stars me-1 text-warning"></i><strong>Specialization:</strong> ${t.specialization} &bull; 
+                                                <i class="bi bi-award me-1"></i><strong>Experience:</strong> ${t.experience} years
+                                            </div>
+                                            <div class="small text-wrap d-flex flex-wrap align-items-center gap-2" style="color: var(--spatrack-medium-brown);">
+                                                <span><i class="bi bi-flower1 me-1" style="color: var(--spatrack-gold-beige);"></i><strong>Assigned Service:</strong> ${item.service_name}</span>
+                                                <span class="badge badge-spa"><i class="bi bi-clock me-1"></i>${item.start_time} – ${item.end_time} (${item.duration} mins)</span>
+                                            </div>
+                                            ${t.phone ? `<div class="small text-muted mt-1"><i class="bi bi-telephone me-1"></i><strong>Practitioner Contact:</strong> ${t.phone}</div>` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        } else {
+                            cardsHtml += `
+                                <div class="p-3 rounded border border-warning" style="background-color: #FFFDF5;">
+                                    <div class="d-flex align-items-center gap-2 text-warning mb-1">
+                                        <i class="bi bi-exclamation-triangle-fill"></i>
+                                        <h4 class="h6 mb-0 fw-bold">No Eligible Practitioner Available</h4>
+                                    </div>
+                                    <p class="small text-muted mb-0">For ${item.service_name} (${item.start_time} – ${item.end_time}): ${item.error || 'Please select another time slot.'}</p>
+                                </div>
+                            `;
+                        }
+                    });
+
+                    cardsContainer.innerHTML = cardsHtml;
+                    document.getElementById('itemsPayloadInput').value = JSON.stringify(selectedServices);
+                } else {
+                    cardsContainer.innerHTML = '<div class="small text-muted">No therapist assignment calculated yet. Select an available time slot.</div>';
+                }
+            })
+            .catch(err => {
+                console.error("Availability API Error:", err);
+            });
+    }
+
+    // Select Slot interactive button handler
+    function selectSlot(timeStr) {
+        document.getElementById('startTimeInput').value = timeStr;
+        // Highlight active slot button
+        document.querySelectorAll('.slot-btn').forEach(btn => {
+            btn.classList.remove('btn-primary-spa', 'active-slot');
+            btn.classList.add('btn-outline-spa');
+            btn.style.cssText = '';
+            if (btn.innerText.includes(timeStr)) {
+                btn.classList.remove('btn-outline-spa');
+                btn.classList.add('btn-primary-spa', 'active-slot');
+                btn.style.cssText = 'background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige); border: 2px solid var(--spatrack-gold-beige); font-weight: 700; box-shadow: 0 2px 6px rgba(59,36,24,0.3);';
+            }
+        });
+        // Intelligently assign therapists and display therapist card
+        scanAndAssign(timeStr);
+    }
+
+    // Wire Add Service buttons
+    document.querySelectorAll('.btn-add-service').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = parseInt(btn.dataset.id);
+            addService(id);
+        });
+    });
+
+    // Wire Add Package buttons
+    document.querySelectorAll('.btn-add-package').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const pkgId = parseInt(btn.dataset.packageId);
+            const srvIds = btn.dataset.serviceIds.split(',').map(x => parseInt(x));
+            srvIds.forEach(sid => addService(sid, pkgId));
+        });
+    });
+
+    // Real-time catalog search
+    document.getElementById('catalogSearchInput').addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase();
+        document.querySelectorAll('.service-catalog-item').forEach(el => {
+            const name = el.dataset.name;
+            el.style.display = name.includes(query) ? 'flex' : 'none';
+        });
+    });
+
+    // Fast Walk-in Customer Registration via Modal AJAX
+    document.getElementById('btnSaveQuickCustomer').addEventListener('click', () => {
+        const form = document.getElementById('quickCustomerForm');
+        const formData = new FormData(form);
+        const errDiv = document.getElementById('quickCustomerError');
+
+        fetch('{% url "appointments:api_quick_customer" %}', {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                // Add to select and select it
+                const sel = document.getElementById('customerSelect');
+                const opt = new Option(`${data.customer.name} (${data.customer.code} – ${data.customer.phone})`, data.customer.id, true, true);
+                sel.add(opt);
+                // Close modal
+                bootstrap.Modal.getInstance(document.getElementById('quickCustomerModal')).hide();
+                form.reset();
+                errDiv.classList.add('d-none');
+            } else {
+                errDiv.innerText = data.error;
+                errDiv.classList.remove('d-none');
+            }
+        })
+        .catch(err => {
+            errDiv.innerText = "Error creating customer. Please check network.";
+            errDiv.classList.remove('d-none');
+        });
+    });
+
+    // Scan Available Slots Generator button
+    document.getElementById('btnCheckSlots').addEventListener('click', () => {
+        if (selectedServices.length === 0) {
+            alert("Please select at least one service first.");
+            return;
+        }
+        scanAndAssign();
+    });
+
+    // Re-scan when Date, Start Time, or Scheduling Mode changes
+    document.getElementById('appointmentDate').addEventListener('change', () => {
+        if (selectedServices.length > 0) scanAndAssign();
+    });
+    document.getElementById('startTimeInput').addEventListener('change', function() {
+        if (selectedServices.length > 0) scanAndAssign(this.value);
+    });
+    document.getElementById('schedulingMode').addEventListener('change', () => {
+        renderSelectedServices();
+        if (selectedServices.length > 0) scanAndAssign();
+    });
+
+    // Form submission validation
+    document.getElementById('appointmentBookingForm').addEventListener('submit', (e) => {
+        if (selectedServices.length === 0) {
+            e.preventDefault();
+            alert("Please add at least one service to book an appointment.");
+            return;
+        }
+        if (!document.getElementById('customerSelect').value) {
+            e.preventDefault();
+            alert("Please select or register a guest.");
+            return;
+        }
+    });
+
+    // Auto add preselected service or package from query params
+    window.addEventListener('DOMContentLoaded', () => {
+        const preSrv = "{{ preselected_service_id }}";
+        const prePkg = "{{ preselected_package_id }}";
+        if (preSrv && catalogData[parseInt(preSrv)]) {
+            addService(parseInt(preSrv));
+        }
+        if (prePkg) {
+            const pkgBtn = document.querySelector(`.btn-add-package[data-package-id="${prePkg}"]`);
+            if (pkgBtn) pkgBtn.click();
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,188 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Client Management – SpaTrack{% endblock %}
+{% block page_title %}Customer Registry{% endblock %}
+{% block page_subtitle %}Manage guest records, client profiles and contact information{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <span class="badge badge-gold">{{ total_count }} Total Clients</span>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'customers:create' %}" class="btn btn-primary-spa d-inline-flex align-items-center gap-2">
+            <i class="bi bi-person-plus"></i> Add New Client
+        </a>
+    </div>
+</div>
+
+<!-- Search & Filter Card -->
+<div class="spa-card mb-4 p-3">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <div class="input-group">
+                <span class="input-group-text" style="background-color: var(--spatrack-warm-cream); border-color: var(--spatrack-light-brown);">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search by name, phone, email, client code...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">-- All Statuses --</option>
+                <option value="ACTIVE" {% if status_filter == 'ACTIVE' %}selected{% endif %}>Active</option>
+                <option value="INACTIVE" {% if status_filter == 'INACTIVE' %}selected{% endif %}>Inactive</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="gender" class="form-select">
+                <option value="">-- All Genders --</option>
+                <option value="M" {% if gender_filter == 'M' %}selected{% endif %}>Male</option>
+                <option value="F" {% if gender_filter == 'F' %}selected{% endif %}>Female</option>
+                <option value="O" {% if gender_filter == 'O' %}selected{% endif %}>Other</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-secondary-spa w-100">Filter</button>
+            {% if query or status_filter or gender_filter %}
+                <a href="{% url 'customers:list' %}" class="btn btn-outline-spa" title="Clear Filters"><i class="bi bi-x-lg"></i></a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Customers Table -->
+<div class="spa-card">
+    <div class="spa-card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-spa mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Client Name</th>
+                        <th style="width: 18%;">Contact Number</th>
+                        <th style="width: 22%;">Email Address</th>
+                        <th style="width: 17%;">Portal Account</th>
+                        <th style="width: 8%;">Status</th>
+                        <th class="text-end" style="width: 10%;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if customers %}
+                        {% for customer in customers %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'customers:detail' customer.pk %}" class="fw-semibold text-decoration-none" style="color: var(--spatrack-primary-brown);" title="View Client Profile">
+                                    {{ customer.full_name }}
+                                </a>
+                            </td>
+                            <td class="text-nowrap">{{ customer.phone }}</td>
+                            <td>{{ customer.email|default:"–" }}</td>
+                            <td>
+                                {% if customer.user %}
+                                    <div class="d-flex flex-column align-items-start gap-1">
+                                        <span class="fw-semibold" style="color: var(--spatrack-primary-brown);">
+                                            <i class="bi bi-person-fill me-1"></i>{{ customer.user.username }}
+                                        </span>
+                                        {% if customer.user.is_active %}
+                                            <span class="badge badge-success-spa">Active</span>
+                                        {% else %}
+                                            <span class="badge badge-danger-spa">Inactive</span>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <div class="d-flex flex-column align-items-start gap-1">
+                                        <span class="badge" style="background-color: #a08c7d; color: #fff;">
+                                            <i class="bi bi-person-dash me-1"></i>No Portal Account
+                                        </span>
+                                        <form method="post" action="{% url 'customers:generate_account' customer.pk %}" class="d-inline mt-1">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button type="submit" class="btn btn-outline-spa btn-sm py-0 px-2" style="font-size: 0.75rem;" title="Create Portal Account">
+                                                <i class="bi bi-key-fill me-1"></i>Create Portal Account
+                                            </button>
+                                        </form>
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if customer.status == 'ACTIVE' %}
+                                    <span class="badge badge-success-spa">Active</span>
+                                {% else %}
+                                    <span class="badge badge-danger-spa">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'customers:detail' customer.pk %}" class="btn btn-outline-spa" title="View Profile">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{% url 'customers:edit' customer.pk %}" class="btn btn-outline-spa" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'customers:toggle_status' customer.pk %}" class="btn btn-outline-spa" title="Toggle Active Status" onclick="return confirm('Toggle status for this client?');">
+                                        <i class="bi bi-power"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-people fs-2 d-block mb-2" style="color: var(--spatrack-gold-beige);"></i>
+                                No customers matching your search criteria.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.has_other_pages %}
+        <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small text-muted">
+                Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ total_count }} clients
+            </div>
+            <nav aria-label="Customer registry pages">
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if gender_filter %}&gender={{ gender_filter }}{% endif %}" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown);" title="First Page">
+                                <i class="bi bi-chevron-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if gender_filter %}&gender={{ gender_filter }}{% endif %}" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown);">
+                                Previous
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link" style="background-color: var(--spatrack-primary-brown); border-color: var(--spatrack-primary-brown); color: #fff;">
+                            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if gender_filter %}&gender={{ gender_filter }}{% endif %}" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown);">
+                                Next
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if gender_filter %}&gender={{ gender_filter }}{% endif %}" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown);" title="Last Page">
+                                <i class="bi bi-chevron-double-right"></i>
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">Next</span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

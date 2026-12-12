@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Book Treatment Online – SpaTrack{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="spa-card mb-4 p-4" style="background: linear-gradient(135deg, var(--spatrack-primary-brown), #503322); color: var(--spatrack-warm-cream); border: 2px solid var(--spatrack-gold-beige);">
+        <h1 class="h3 brand-font text-white mb-2"><i class="bi bi-calendar2-heart me-2" style="color: var(--spatrack-gold-beige);"></i> Book Your Spa Sanctuary Session</h1>
+        <p class="text-white-50 mb-0">Select your preferred therapeutic treatments, preferred dates, and practitioner preferences.</p>
+    </div>
+
+    <form method="post" id="onlineBookingForm">
+        {% csrf_token %}
+        <input type="hidden" name="items_payload" id="onlinePayloadInput" value="[]">
+
+        <div class="row g-4">
+            <!-- Left: Scheduling Details & Services In Cart -->
+            <div class="col-lg-7">
+                <div class="spa-card p-4 mb-4">
+                    <h3 class="h6 mb-3 brand-font">1. Select Date & Starting Time</h3>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Appointment Date</label>
+                            <input type="date" name="appointment_date" id="onlineApptDate" class="form-control" value="{{ today_date }}" required min="{{ today_date }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Preferred Start Time</label>
+                            <input type="time" name="start_time" id="onlineStartTime" class="form-control" value="10:00" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Personal Notes or Special Requests</label>
+                            <textarea name="notes" class="form-control" rows="2" placeholder="Specific pressure preference, skin conditions, music / aroma preferences..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selected Treatments -->
+                <div class="spa-card mb-4">
+                    <div class="spa-card-header d-flex justify-content-between align-items-center">
+                        <h3 class="h6 mb-0 brand-font">2. Selected Treatments (<span id="cartCount">0</span>)</h3>
+                        <span class="badge badge-gold" id="cartDurationBadge">0 mins</span>
+                    </div>
+                    <div class="spa-card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-spa mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Service</th>
+                                        <th>Practitioner Preference</th>
+                                        <th>Duration</th>
+                                        <th>Price</th>
+                                        <th class="text-end">Remove</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="onlineCartBody">
+                                    <tr id="cartEmptyRow">
+                                        <td colspan="5" class="text-center py-4 text-muted small">
+                                            Choose your treatments from the catalog on the right.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <!-- Totals -->
+                    <div class="p-3 border-top" style="background-color: var(--spatrack-warm-cream); border-color: var(--spatrack-light-brown) !important;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <small class="text-muted d-block">Estimated Total (Inclusive of Taxes)</small>
+                                <span class="fs-4 fw-bold" style="color: var(--spatrack-primary-brown);" id="cartGrandTotal">₹0.00</span>
+                            </div>
+                            <button type="submit" class="btn btn-primary-spa px-4 py-2" id="btnSubmitOnline">
+                                <i class="bi bi-calendar-check me-1"></i> Confirm Appointment
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Services & Packages Catalog -->
+            <div class="col-lg-5">
+                <div class="spa-card p-3">
+                    <ul class="nav nav-pills mb-3" id="bookingCatalogTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active btn-sm" id="services-tab" data-bs-toggle="pill" data-bs-target="#tab-services" type="button" role="tab">
+                                <i class="bi bi-flower1 me-1"></i> Services ({{ services.count }})
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link btn-sm" id="packages-tab" data-bs-toggle="pill" data-bs-target="#tab-packages" type="button" role="tab">
+                                <i class="bi bi-gift me-1"></i> Packages ({{ packages.count }})
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="bookingCatalogTabContent">
+                        <!-- Services Tab -->
+                        <div class="tab-pane fade show active" id="tab-services" role="tabpanel">
+                            <div class="d-flex flex-column gap-2" style="max-height: 520px; overflow-y: auto;">
+                                {% for srv in services %}
+                                <div class="p-3 rounded d-flex justify-content-between align-items-center" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                                    <div>
+                                        <span class="badge badge-gold" style="font-size: 0.7rem;">{{ srv.category.name }}</span>
+                                        <h4 class="h6 mb-1 brand-font">{{ srv.name }}</h4>
+                                        <div class="small text-muted">{{ srv.duration_minutes }} mins | <span class="fw-bold" style="color: var(--spatrack-primary-brown);">₹{{ srv.offer_price|floatformat:0 }}</span></div>
+                                    </div>
+                                    <button type="button" class="btn btn-primary-spa btn-sm" onclick="addOnlineService({{ srv.id }}, '{{ srv.name|escapejs }}', {{ srv.duration_minutes }}, {{ srv.offer_price }}, {{ srv.tax_percentage }})">
+                                        <i class="bi bi-plus-lg"></i> Add
+                                    </button>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Packages Tab -->
+                        <div class="tab-pane fade" id="tab-packages" role="tabpanel">
+                            <div class="d-flex flex-column gap-2" style="max-height: 520px; overflow-y: auto;">
+                                {% for pkg in packages %}
+                                <div class="p-3 rounded" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                                    <div class="d-flex justify-content-between align-items-start mb-1">
+                                        <div>
+                                            <span class="badge badge-gold" style="font-size: 0.7rem;">Package Ritual</span>
+                                            <h4 class="h6 mb-0 brand-font">{{ pkg.name }}</h4>
+                                        </div>
+                                        <button type="button" class="btn btn-gold-spa btn-sm" onclick="addOnlinePackage({{ pkg.id }})">
+                                            <i class="bi bi-plus-lg me-1"></i> Add All
+                                        </button>
+                                    </div>
+                                    <div class="small text-muted mb-2">
+                                        {{ pkg.services.count }} Treatments | {{ pkg.total_duration_minutes }} mins | 
+                                        <span class="fw-bold" style="color: var(--spatrack-primary-brown);">₹{{ pkg.package_price|floatformat:0 }}</span>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% for s in pkg.services.all %}
+                                        <span class="badge bg-light text-dark border small" style="font-size: 0.7rem;">{{ s.name }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let onlineCart = [];
+    const therapistsList = [
+        {% for t in therapists %}
+        {
+            id: {{ t.id }},
+            name: "{{ t.full_name|escapejs }}",
+            code: "{{ t.therapist_code|escapejs }}",
+            specialization: "{{ t.specialization|escapejs }}",
+            experience: {{ t.experience_years }},
+            qualified: [{% for s in t.qualified_services.all %}{{ s.id }}{% if not forloop.last %},{% endif %}{% endfor %}]
+        },
+        {% endfor %}
+    ];
+
+    const packagesCatalog = {
+        {% for pkg in packages %}
+        {{ pkg.id }}: [
+            {% for s in pkg.services.all %}
+            { id: {{ s.id }}, name: "{{ s.name|escapejs }}", duration: {{ s.duration_minutes }}, price: {{ s.offer_price }}, tax: {{ s.tax_percentage }} },
+            {% endfor %}
+        ],
+        {% endfor %}
+    };
+
+    function addOnlineService(id, name, duration, price, tax) {
+        onlineCart.push({
+            service_id: id,
+            name: name,
+            duration: duration,
+            price: price,
+            tax: tax,
+            therapist_id: 'ANY'
+        });
+        renderOnlineCart();
+    }
+
+    function addOnlinePackage(pkgId) {
+        if (packagesCatalog[pkgId]) {
+            packagesCatalog[pkgId].forEach(srv => {
+                onlineCart.push({
+                    service_id: srv.id,
+                    name: srv.name,
+                    duration: srv.duration,
+                    price: srv.price,
+                    tax: srv.tax,
+                    therapist_id: 'ANY'
+                });
+            });
+            renderOnlineCart();
+        }
+    }
+
+    function removeOnlineService(idx) {
+        onlineCart.splice(idx, 1);
+        renderOnlineCart();
+    }
+
+    function updateOnlineTherapist(idx, tId) {
+        onlineCart[idx].therapist_id = tId;
+        document.getElementById('onlinePayloadInput').value = JSON.stringify(onlineCart);
+    }
+
+    function renderOnlineCart() {
+        const tbody = document.getElementById('onlineCartBody');
+        if (onlineCart.length === 0) {
+            tbody.innerHTML = `<tr id="cartEmptyRow"><td colspan="5" class="text-center py-4 text-muted small">Choose your treatments from the catalog on the right.</td></tr>`;
+            document.getElementById('cartCount').innerText = '0';
+            document.getElementById('cartDurationBadge').innerText = '0 mins';
+            document.getElementById('cartGrandTotal').innerText = '₹0.00';
+            document.getElementById('onlinePayloadInput').value = '[]';
+            return;
+        }
+
+        let html = '';
+        let totalDur = 0;
+        let totalVal = 0;
+
+        onlineCart.forEach((item, idx) => {
+            totalDur += item.duration;
+            const itemTax = (item.price * item.tax) / 100.0;
+            totalVal += (item.price + itemTax);
+
+            const qualified = therapistsList.filter(t => t.qualified.includes(item.service_id));
+            let opt = `<option value="ANY" ${item.therapist_id === 'ANY' ? 'selected' : ''}>✨ Any Available Therapist</option>`;
+            qualified.forEach(t => {
+                opt += `<option value="${t.id}" ${item.therapist_id == t.id ? 'selected' : ''}>${t.name} (${t.code} – ${t.specialization})</option>`;
+            });
+
+            html += `
+                <tr>
+                    <td class="fw-semibold">${item.name}</td>
+                    <td>
+                        <select class="form-select form-select-sm" onchange="updateOnlineTherapist(${idx}, this.value)" style="width: 180px;">
+                            ${opt}
+                        </select>
+                    </td>
+                    <td>${item.duration}m</td>
+                    <td class="fw-bold">₹${item.price.toFixed(0)}</td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removeOnlineService(${idx})"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        tbody.innerHTML = html;
+        document.getElementById('cartCount').innerText = onlineCart.length;
+        document.getElementById('cartDurationBadge').innerText = `${totalDur} mins`;
+        document.getElementById('cartGrandTotal').innerText = `₹${totalVal.toFixed(2)}`;
+        document.getElementById('onlinePayloadInput').value = JSON.stringify(onlineCart);
+    }
+
+    document.getElementById('onlineBookingForm').addEventListener('submit', (e) => {
+        if (onlineCart.length === 0) {
+            e.preventDefault();
+            alert("Please select at least one spa treatment.");
+        }
+    });
+
+    // Auto add preselected service or package from query params
+    window.addEventListener('DOMContentLoaded', () => {
+        const preSrv = "{{ preselected_service_id }}";
+        const prePkg = "{{ preselected_package_id }}";
+        if (preSrv) {
+            const btn = document.querySelector(`button[onclick*="addOnlineService(${preSrv},"]`);
+            if (btn) btn.click();
+        } else if (prePkg) {
+            addOnlinePackage(parseInt(prePkg));
+            // activate packages tab for visual clarity
+            const pkgTabBtn = document.getElementById('packages-tab');
+            if (pkgTabBtn && typeof bootstrap !== 'undefined') {
+                new bootstrap.Tab(pkgTabBtn).show();
+            }
+        }
+    });
+</script>
+{% endblock %}

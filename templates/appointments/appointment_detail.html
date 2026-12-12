@@ -1,0 +1,368 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Appointment #{{ appointment.booking_reference }} – SpaTrack{% endblock %}
+{% block page_title %}Appointment Details{% endblock %}
+{% block page_subtitle %}Booking Reference: #{{ appointment.booking_reference }} | Guest: {{ appointment.customer.full_name }}{% endblock %}
+
+{% block dashboard_content %}
+<!-- Top Action Bar -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div class="d-flex align-items-center gap-2">
+        <span class="fs-4 fw-bold brand-font" style="color: var(--spatrack-primary-brown);">#{{ appointment.booking_reference }}</span>
+        {% if appointment.status == 'COMPLETED' %}
+            <span class="badge badge-success-spa fs-6">Completed</span>
+        {% elif appointment.status == 'IN_PROGRESS' %}
+            <span class="badge badge-warning-spa fs-6">In Progress</span>
+        {% elif appointment.status == 'CANCELLED' %}
+            <span class="badge badge-danger-spa fs-6">Cancelled</span>
+        {% elif appointment.status == 'PENDING' %}
+            <span class="badge badge-warning-spa fs-6"><i class="bi bi-hourglass-split me-1"></i> Pending Payment</span>
+        {% else %}
+            <span class="badge badge-gold fs-6">{{ appointment.get_status_display }}</span>
+        {% endif %}
+
+        {% if appointment.payment_display_status == 'Paid – Card' %}
+            <span class="badge badge-success-spa fs-6"><i class="bi bi-credit-card me-1"></i> Paid – Card</span>
+        {% elif appointment.payment_display_status == 'Paid – Cash' %}
+            <span class="badge badge-success-spa fs-6"><i class="bi bi-cash-stack me-1"></i> Paid – Cash</span>
+        {% endif %}
+
+        <span class="badge badge-spa">{{ appointment.get_source_display }}</span>
+    </div>
+
+    <div class="d-flex gap-2">
+        {% if user.profile.is_therapist %}
+            <a href="{% url 'therapists:dashboard' %}" class="btn btn-outline-spa btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Workspace
+            </a>
+        {% elif user.profile.is_customer %}
+            <a href="{% url 'customers:portal' %}" class="btn btn-outline-spa btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Portal
+            </a>
+        {% else %}
+            <a href="{% url 'appointments:calendar' %}" class="btn btn-outline-spa btn-sm">
+                <i class="bi bi-calendar3 me-1"></i> Back to Calendar
+            </a>
+        {% endif %}
+
+        {% if appointment.status == 'PENDING' %}
+            {% if user.profile.is_admin or user.profile.is_staff_member %}
+                {% if not appointment.is_online_booking %}
+                <button type="button" class="btn btn-primary-spa btn-sm" data-bs-toggle="modal" data-bs-target="#markCashReceivedModal">
+                    <i class="bi bi-cash-stack me-1"></i> Mark Cash as Paid
+                </button>
+                <a href="{% url 'billing:payment' appointment.pk %}" class="btn btn-outline-spa btn-sm">
+                    <i class="bi bi-credit-card me-1"></i> Pay via Card
+                </a>
+                {% else %}
+                <a href="{% url 'billing:payment' appointment.pk %}" class="btn btn-primary-spa btn-sm">
+                    <i class="bi bi-credit-card me-1"></i> Complete Payment
+                </a>
+                {% endif %}
+            {% elif user.profile.is_customer %}
+                <a href="{% url 'billing:payment' appointment.pk %}" class="btn btn-primary-spa btn-sm">
+                    <i class="bi bi-credit-card me-1"></i> Complete Payment
+                </a>
+            {% endif %}
+        {% endif %}
+
+        {% if has_invoice %}
+            <a href="{% url 'billing:invoice_detail' invoice.pk %}" class="btn btn-gold-spa btn-sm">
+                <i class="bi bi-receipt me-1"></i> View Invoice
+            </a>
+        {% endif %}
+
+        {% if user.profile.is_admin or user.profile.is_staff_member %}
+            <button type="button" class="btn btn-outline-spa btn-sm" data-bs-toggle="modal" data-bs-target="#updateStatusModal">
+                <i class="bi bi-arrow-repeat me-1"></i> Update Status
+            </button>
+            {% if appointment.status == 'COMPLETED' and not has_invoice %}
+                <a href="{% url 'billing:invoice_create' appointment.pk %}" class="btn btn-primary-spa btn-sm">
+                    <i class="bi bi-receipt-cutoff me-1"></i> Generate Invoice
+                </a>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left: Schedule & Itemized Treatments -->
+    <div class="col-lg-8">
+        <!-- Treatments Table Card -->
+        <div class="spa-card mb-4">
+            <div class="spa-card-header d-flex justify-content-between align-items-center">
+                <h3 class="h6 mb-0 brand-font">
+                    <i class="bi bi-list-stars me-2" style="color: var(--spatrack-gold-beige);"></i> Itemized Treatments & Assigned Therapists
+                </h3>
+                <span class="badge badge-gold">{{ items.count }} Services</span>
+            </div>
+            <div class="spa-card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-spa mb-0">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Service</th>
+                                <th>Assigned Therapist</th>
+                                <th>Timing</th>
+                                <th>Duration</th>
+                                <th class="text-end">Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td>{{ item.sequence_order }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ item.service.name }}</div>
+                                    <small class="text-muted">{{ item.service.category.name }}</small>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center text-white shadow-sm" style="width: 36px; height: 36px; background-color: var(--spatrack-primary-brown); font-size: 0.95rem; font-weight: 700; flex-shrink: 0;">
+                                            {{ item.therapist.full_name|slice:":1"|upper }}
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">
+                                                {% if user.profile.is_admin or user.profile.is_staff_member %}
+                                                    <a href="{% url 'therapists:detail' item.therapist.pk %}" class="text-decoration-none" style="color: var(--spatrack-primary-brown);">
+                                                        {{ item.therapist.full_name }}
+                                                    </a>
+                                                {% else %}
+                                                    <span>{{ item.therapist.full_name }}</span>
+                                                {% endif %}
+                                                <span class="badge badge-gold ms-1">{{ item.therapist.therapist_code }}</span>
+                                            </div>
+                                            <small class="text-muted d-block">
+                                                {{ item.therapist.specialization }} &bull; {{ item.therapist.experience_years }}y exp
+                                            </small>
+                                            {% if user.profile.is_admin or user.profile.is_staff_member %}
+                                                {% if item.therapist.phone %}
+                                                    <small class="text-muted d-block"><i class="bi bi-telephone me-1"></i>{{ item.therapist.phone }}</small>
+                                                {% endif %}
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="fw-bold">{{ item.start_time|time:"H:i" }} – {{ item.end_time|time:"H:i" }}</span>
+                                </td>
+                                <td>{{ item.duration_minutes }} mins</td>
+                                <td class="text-end">
+                                    <div class="fw-bold">₹{{ item.final_price|floatformat:2 }}</div>
+                                    {% if item.discount > 0 %}
+                                        <small class="text-success">Saved ₹{{ item.discount|floatformat:0 }}</small>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Totals Breakdown -->
+            <div class="p-4 border-top" style="background-color: var(--spatrack-warm-cream); border-color: var(--spatrack-light-brown) !important;">
+                <div class="row justify-content-end">
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between mb-1 small">
+                            <span class="text-muted">Total Treatment Duration:</span>
+                            <span class="fw-semibold">{{ appointment.total_duration_minutes }} Minutes</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1 small">
+                            <span class="text-muted">Subtotal (Original MRP):</span>
+                            <span>₹{{ appointment.subtotal|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1 small">
+                            <span class="text-muted">Package / Service Discounts:</span>
+                            <span class="text-success">-₹{{ appointment.discount|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small">
+                            <span class="text-muted">Applicable GST Tax:</span>
+                            <span>₹{{ appointment.tax_amount|floatformat:2 }}</span>
+                        </div>
+                        <hr style="border-color: var(--spatrack-light-brown);">
+                        <div class="d-flex justify-content-between fs-5 fw-bold" style="color: var(--spatrack-primary-brown);">
+                            <span>Grand Total:</span>
+                            <span>₹{{ appointment.grand_total|floatformat:2 }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assigned Practitioners Section (Requirement 4) -->
+        <div class="spa-card p-4 mb-4" style="background: linear-gradient(135deg, var(--spatrack-warm-cream), #FAF6F0); border: 1px solid var(--spatrack-gold-beige);">
+            <h4 class="h6 mb-3 brand-font border-bottom pb-2" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown) !important;">
+                <i class="bi bi-person-badge me-2" style="color: var(--spatrack-gold-beige);"></i> Assigned Spa Practitioners
+            </h4>
+            <div class="row g-3">
+                {% for item in items %}
+                <div class="col-md-6">
+                    <div class="p-3 rounded shadow-sm h-100" style="background-color: #FFFFFF; border: 1px solid var(--spatrack-light-brown);">
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 46px; height: 46px; background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige); font-size: 1.15rem; font-weight: 700; flex-shrink: 0;">
+                                {{ item.therapist.full_name|slice:":1"|upper }}
+                            </div>
+                            <div class="flex-grow-1 overflow-hidden">
+                                <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                                    <span class="fw-bold brand-font" style="color: var(--spatrack-primary-brown);">{{ item.therapist.full_name }}</span>
+                                    <span class="badge badge-gold">{{ item.therapist.therapist_code }}</span>
+                                </div>
+                                <div class="small text-muted mb-1">
+                                    <strong>Specialization:</strong> {{ item.therapist.specialization }}<br>
+                                    <strong>Experience:</strong> {{ item.therapist.experience_years }} years
+                                </div>
+                                <div class="small fw-semibold" style="color: var(--spatrack-medium-brown);">
+                                    <i class="bi bi-flower1 me-1"></i>{{ item.service.name }} ({{ item.start_time|time:"H:i" }} – {{ item.end_time|time:"H:i" }})
+                                </div>
+                                {% if user.profile.is_admin or user.profile.is_staff_member %}
+                                    {% if item.therapist.phone %}
+                                        <div class="small text-muted mt-1"><i class="bi bi-telephone me-1"></i>{{ item.therapist.phone }}</div>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if appointment.notes %}
+        <div class="spa-card p-3">
+            <h4 class="h6 mb-2 brand-font"><i class="bi bi-chat-left-text me-2" style="color: var(--spatrack-gold-beige);"></i> Booking Notes</h4>
+            <p class="text-muted small mb-0">{{ appointment.notes|linebreaks }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right: Guest Info & Schedule Card -->
+    <div class="col-lg-4">
+        <!-- Guest Card -->
+        <div class="spa-card p-4 mb-4">
+            <h4 class="h6 mb-3 brand-font border-bottom pb-2" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown) !important;">
+                <i class="bi bi-person me-2" style="color: var(--spatrack-gold-beige);"></i> Guest Details
+            </h4>
+            <div class="mb-2">
+                <span class="text-muted small d-block">Client Name</span>
+                {% if user.profile.is_admin or user.profile.is_staff_member %}
+                    <a href="{% url 'customers:detail' appointment.customer.pk %}" class="fw-semibold fs-6 text-decoration-none">
+                        {{ appointment.customer.full_name }}
+                    </a>
+                {% else %}
+                    <span class="fw-semibold fs-6" style="color: var(--spatrack-primary-brown);">
+                        {{ appointment.customer.full_name }}
+                    </span>
+                {% endif %}
+            </div>
+            <div class="mb-2">
+                <span class="text-muted small d-block">Phone Number</span>
+                <span class="fw-semibold">{{ appointment.customer.phone }}</span>
+            </div>
+            <div class="mb-2">
+                <span class="text-muted small d-block">Email</span>
+                <span>{{ appointment.customer.email|default:"–" }}</span>
+            </div>
+            <div>
+                <span class="text-muted small d-block">Client Reference</span>
+                <span class="badge badge-gold">{{ appointment.customer.customer_code }}</span>
+            </div>
+        </div>
+
+        <!-- Schedule Timing Card -->
+        <div class="spa-card p-4">
+            <h4 class="h6 mb-3 brand-font border-bottom pb-2" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown) !important;">
+                <i class="bi bi-calendar-event me-2" style="color: var(--spatrack-gold-beige);"></i> Appointment Timeline
+            </h4>
+            <div class="mb-2">
+                <span class="text-muted small d-block">Appointment Date</span>
+                <span class="fw-bold">{{ appointment.appointment_date|date:"l, F d, Y" }}</span>
+            </div>
+            <div class="mb-2">
+                <span class="text-muted small d-block">Session Span</span>
+                <span class="fw-semibold">{{ appointment.start_time|time:"H:i" }} – {{ appointment.end_time|time:"H:i" }}</span>
+            </div>
+            <div class="mb-2">
+                <span class="text-muted small d-block">Booked On</span>
+                <small class="text-muted">{{ appointment.created_at|date:"M d, Y H:i" }}</small>
+            </div>
+            <div>
+                <span class="text-muted small d-block">Created By</span>
+                <small class="text-muted">{{ appointment.created_by.get_full_name|default:appointment.created_by.username|default:"System" }}</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Update Appointment Status -->
+<div class="modal fade" id="updateStatusModal" tabindex="-1" aria-labelledby="updateStatusModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="background-color: var(--spatrack-soft-cream); border: 1px solid var(--spatrack-light-brown);">
+            <div class="modal-header" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-warm-cream);">
+                <h5 class="modal-title h6 brand-font text-white" id="updateStatusModalLabel">Update Appointment Status</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'appointments:update_status' appointment.pk %}">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label">Change Status To</label>
+                        {{ status_form.status }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Log Operational Notes</label>
+                        {{ status_form.notes }}
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-color: var(--spatrack-light-brown);">
+                    <button type="button" class="btn btn-outline-spa btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-spa btn-sm">Update Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Staff Confirm Cash as Paid -->
+{% if user.profile.is_admin or user.profile.is_staff_member %}
+{% if not appointment.is_online_booking %}
+<div class="modal fade" id="markCashReceivedModal" tabindex="-1" aria-labelledby="markCashReceivedModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="background-color: var(--spatrack-soft-cream); border: 1px solid var(--spatrack-light-brown);">
+            <div class="modal-header" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-warm-cream);">
+                <h5 class="modal-title h6 brand-font text-white" id="markCashReceivedModalLabel">
+                    <i class="bi bi-cash-stack me-1"></i> Confirm Cash Payment Collection
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'billing:mark_cash_received' appointment.id %}">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <p class="mb-3">
+                        Are you sure you have received <strong>₹{{ appointment.grand_total|floatformat:2 }}</strong> in cash from guest <strong>{{ appointment.customer.full_name }}</strong>?
+                    </p>
+                    <div class="p-3 rounded mb-3" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown); font-size: 0.85rem;">
+                        <div><strong>Booking Ref:</strong> #{{ appointment.booking_reference }}</div>
+                        <div><strong>Payable Amount:</strong> ₹{{ appointment.grand_total|floatformat:2 }}</div>
+                        <div><strong>Staff Member:</strong> {{ user.get_full_name|default:user.username }}</div>
+                        <div><strong>Action:</strong> Records cash payment, updates status to Confirmed, and finalizes official tax invoice as Paid.</div>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="verifyCashCheckAppt" required>
+                        <label class="form-check-label small" for="verifyCashCheckAppt">
+                            I verify that full cash payment has actually been collected from the guest.
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-color: var(--spatrack-light-brown);">
+                    <button type="button" class="btn btn-outline-spa btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-spa btn-sm">Confirm Cash as Paid</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

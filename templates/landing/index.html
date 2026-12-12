@@ -1,0 +1,616 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpaTrack – Luxury Spa, Rejuvenation & Wellness Sanctuary</title>
+
+    <!-- Google Fonts: Playfair Display + Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- SpaTrack Design System -->
+    <link rel="stylesheet" href="{% static 'css/spatrack.css' %}">
+</head>
+<body>
+    <!-- 1. NAVIGATION BAR -->
+    <nav class="navbar navbar-expand-lg spa-navbar sticky-top">
+        <div class="container px-3 px-lg-4">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'landing:home' %}">
+                <i class="bi bi-flower1" style="color: var(--spatrack-gold-beige); font-size: 1.8rem;"></i>
+                <span class="brand-font fs-3 text-white">Spa<span>Track</span></span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#landingNavbar" aria-controls="landingNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon" style="filter: invert(1);"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="landingNavbar">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#hero">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#about">About Us</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#services">Services</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#packages">Packages</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#why-us">Why Choose Us</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#contact">Contact</a>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'accounts:role_redirect' %}" class="btn btn-outline-spa btn-sm text-white" style="border-color: var(--spatrack-gold-beige);">
+                            <i class="bi bi-speedometer2 me-1"></i> Dashboard
+                        </a>
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}" class="btn btn-outline-spa btn-sm text-white" style="border-color: var(--spatrack-light-brown);">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                        </a>
+                        <a href="{% url 'accounts:register' %}" class="btn btn-outline-spa btn-sm text-white" style="border-color: var(--spatrack-gold-beige);">
+                            <i class="bi bi-person-plus me-1"></i> Register
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'landing:book_dispatch' %}" class="btn btn-gold-spa btn-sm px-3 shadow-sm d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-calendar-plus-fill"></i> Book Appointment
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Global Flash Messages -->
+    <div class="container mt-3">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert" style="border-radius: var(--spa-radius-sm);">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-info-circle-fill fs-5"></i>
+                        <div>{{ message }}</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- 2. HERO SECTION -->
+    <header class="landing-hero" id="hero">
+        <div class="container py-4 py-lg-5">
+            <div class="row align-items-center gy-5">
+                <div class="col-lg-7">
+                    <span class="landing-hero-badge mb-3">
+                        <i class="bi bi-gem"></i> Premium Luxury Sanctuary
+                    </span>
+                    <h1 class="landing-hero-headline">
+                        Relax, Rejuvenate &amp; Rediscover Yourself.
+                    </h1>
+                    <p class="landing-hero-subtitle mb-4">
+                        Immerse yourself in a haven of serenity. Experience ancient therapeutic traditions blended with certified practitioner care, cold-pressed botanical essences, and personalized holistic recovery.
+                    </p>
+                    <div class="d-flex flex-wrap gap-3">
+                        <a href="{% url 'landing:book_dispatch' %}" class="btn btn-gold-spa btn-lg shadow px-4 py-3 d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-calendar-check-fill"></i> Book an Appointment
+                        </a>
+                        <a href="#services" class="btn btn-outline-light btn-lg px-4 py-3" style="border-color: var(--spatrack-light-brown);">
+                            Explore Treatments
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="p-4 p-md-5 rounded-4 shadow-lg position-relative" style="background: radial-gradient(circle, rgba(118, 84, 62, 0.4), rgba(59, 36, 24, 0.85)); border: 2px solid var(--spatrack-gold-beige);">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center p-3" style="background: rgba(184, 149, 100, 0.2); border: 1px solid var(--spatrack-gold-beige);">
+                                <i class="bi bi-flower1" style="color: var(--spatrack-gold-beige); font-size: 2.2rem;"></i>
+                            </div>
+                            <div>
+                                <h3 class="h5 brand-font text-white mb-0">SpaTrack Sanctuary</h3>
+                                <small class="text-white-50">Holistic Wellness & Body Therapies</small>
+                            </div>
+                        </div>
+                        <p class="text-white-50 small mb-3">
+                            "A peaceful oasis where time gently pauses. Every touch is calibrated to restore equilibrium to your mind, body and soul."
+                        </p>
+                        <div class="border-top pt-3 d-flex justify-content-between align-items-center text-white" style="border-color: rgba(197, 166, 138, 0.3) !important;">
+                            <div>
+                                <div class="fs-4 fw-bold text-white mb-0">4.9 / 5.0</div>
+                                <small style="color: var(--spatrack-gold-beige);">Guest Review Score</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="fs-4 fw-bold text-white mb-0">100%</div>
+                                <small style="color: var(--spatrack-gold-beige);">Certified Therapists</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Floating Highlights Cards (Inspired by Reference Image 1) -->
+            <div class="row g-3 mt-4 pt-4">
+                <div class="col-md-4">
+                    <div class="feature-pill-card h-100 d-flex align-items-center gap-3">
+                        <div class="stat-icon" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige); flex-shrink: 0;">
+                            <i class="bi bi-heart-pulse"></i>
+                        </div>
+                        <div>
+                            <h3 class="h6 mb-1 brand-font">Massage Therapy</h3>
+                            <p class="small text-muted mb-0">Swedish, Deep Tissue & hot herbal compress muscle recovery.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-pill-card h-100 d-flex align-items-center gap-3">
+                        <div class="stat-icon" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige); flex-shrink: 0;">
+                            <i class="bi bi-stars"></i>
+                        </div>
+                        <div>
+                            <h3 class="h6 mb-1 brand-font">Skincare Rituals</h3>
+                            <p class="small text-muted mb-0">Organic herbal facials, mineral muds & salt scrubs.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-pill-card h-100 d-flex align-items-center gap-3">
+                        <div class="stat-icon" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige); flex-shrink: 0;">
+                            <i class="bi bi-feather"></i>
+                        </div>
+                        <div>
+                            <h3 class="h6 mb-1 brand-font">Holistic Serenity</h3>
+                            <p class="small text-muted mb-0">Pure aromatherapy oil blends, shirodhara & reflexology.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3. ABOUT US SECTION -->
+    <section class="py-5" id="about" style="background-color: var(--spatrack-soft-cream);">
+        <div class="container py-4">
+            <div class="row align-items-center gy-5">
+                <!-- Ambient Visual Left Panel -->
+                <div class="col-lg-5">
+                    <div class="p-4 p-md-5 rounded-4 shadow" style="background: linear-gradient(135deg, var(--spatrack-primary-brown), #4e3223); color: var(--spatrack-warm-cream); border: 2px solid var(--spatrack-gold-beige);">
+                        <span class="badge badge-gold mb-3">Our Sanctuary</span>
+                        <h2 class="h3 brand-font text-white mb-3">Crafted for Total Serenity</h2>
+                        <p class="text-white-50 small mb-4" style="line-height: 1.6;">
+                            From the gentle sound of flowing water to warm candlelight and natural botanical essences, our environment is engineered to alleviate urban fatigue and revitalize your inner balance.
+                        </p>
+                        <div class="d-flex flex-column gap-2 small text-white">
+                            <div><i class="bi bi-check2-circle me-2" style="color: var(--spatrack-gold-beige);"></i> 100% Pure Organic Cold-Pressed Oils</div>
+                            <div><i class="bi bi-check2-circle me-2" style="color: var(--spatrack-gold-beige);"></i> Private Sound-Insulated Therapy Suites</div>
+                            <div><i class="bi bi-check2-circle me-2" style="color: var(--spatrack-gold-beige);"></i> Rigorously Certified Wellness Practitioners</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Story & Philosophy Right Panel -->
+                <div class="col-lg-7 ps-lg-5">
+                    <span class="section-tag">About SpaTrack</span>
+                    <h2 class="section-heading">A Tradition of Healing, Touch and Mindfulness</h2>
+                    <div class="luxury-divider"></div>
+                    <p class="text-muted mb-4" style="line-height: 1.7;">
+                        At SpaTrack, we believe that self-care is not a luxury, but an essential component of vibrant living. Rooted in both time-tested Ayurvedic wisdom and contemporary therapeutic science, every treatment is customized to match your body's unique state of tension and vitality.
+                    </p>
+                    <p class="text-muted mb-4" style="line-height: 1.7;">
+                        Whether seeking deep muscle tension relief after intense work weeks, restorative organic facial treatments, or calming aromatherapeutic rituals, our certified therapists ensure each session is restorative, unhurried and deeply therapeutic.
+                    </p>
+                    <div class="row g-3 text-center text-md-start">
+                        <div class="col-sm-4">
+                            <div class="p-3 rounded" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                                <div class="fs-3 fw-bold brand-font" style="color: var(--spatrack-primary-brown);">10+</div>
+                                <small class="text-muted fw-semibold">Years of Heritage</small>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-3 rounded" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                                <div class="fs-3 fw-bold brand-font" style="color: var(--spatrack-primary-brown);">100%</div>
+                                <small class="text-muted fw-semibold">Certified Therapists</small>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-3 rounded" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                                <div class="fs-3 fw-bold brand-font" style="color: var(--spatrack-primary-brown);">25k+</div>
+                                <small class="text-muted fw-semibold">Treatments Fulfilled</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. OUR SERVICES SECTION (Dynamic from MySQL Catalog) -->
+    <section class="py-5" id="services">
+        <div class="container py-4">
+            <div class="text-center mb-5">
+                <span class="section-tag">Therapeutic Menu</span>
+                <h2 class="section-heading">Our Handcrafted Treatments</h2>
+                <div class="luxury-divider center"></div>
+                <p class="text-muted mx-auto" style="max-width: 620px;">
+                    Explore our comprehensive catalog of personalized spa therapies, each performed with botanical essences and tailored pressure techniques.
+                </p>
+            </div>
+
+            <!-- Services Grid -->
+            <div class="row g-4">
+                {% if services %}
+                    {% for srv in services %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="treatment-card h-100">
+                            <!-- Card Header -->
+                            <div class="p-4 pb-0 d-flex justify-content-between align-items-center">
+                                <span class="badge badge-gold">{{ srv.category.name }}</span>
+                                <span class="small fw-semibold text-muted">
+                                    <i class="bi bi-clock me-1" style="color: var(--spatrack-gold-beige);"></i> {{ srv.duration_minutes }} mins
+                                </span>
+                            </div>
+
+                            <!-- Card Body -->
+                            <div class="p-4 flex-grow-1">
+                                <h3 class="h5 brand-font mb-2" style="color: var(--spatrack-primary-brown);">{{ srv.name }}</h3>
+                                <p class="small text-muted mb-3" style="line-height: 1.55;">
+                                    {{ srv.description|truncatewords:22 }}
+                                </p>
+
+                                <div class="p-3 rounded d-flex align-items-baseline justify-content-between mb-3" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                                    <div>
+                                        <span class="fs-4 fw-bold" style="color: var(--spatrack-primary-brown);">₹{{ srv.offer_price|floatformat:0 }}</span>
+                                        {% if srv.original_price > srv.offer_price %}
+                                            <span class="text-muted text-decoration-line-through small ms-1">₹{{ srv.original_price|floatformat:0 }}</span>
+                                        {% endif %}
+                                    </div>
+                                    {% if srv.discount_percent > 0 %}
+                                        <span class="badge badge-success-spa">{{ srv.discount_percent }}% OFF</span>
+                                    {% endif %}
+                                </div>
+                                <small class="text-muted d-block"><i class="bi bi-shield-check me-1"></i>Inclusive of all spa amenities &amp; GST</small>
+                            </div>
+
+                            <!-- Card Footer: Direct Booking CTA -->
+                            <div class="p-3 border-top" style="border-color: var(--spatrack-light-brown) !important; background-color: rgba(242, 232, 218, 0.4);">
+                                <a href="{% url 'landing:book_dispatch' %}?service={{ srv.id }}" class="btn btn-primary-spa w-100 py-2 d-flex align-items-center justify-content-center gap-2">
+                                    <i class="bi bi-calendar-plus"></i> Book Now
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="col-12 text-center py-5">
+                        <p class="text-muted">Services are currently being updated in our database.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. OUR PACKAGES SECTION (Dynamic Multi-Service Combinations) -->
+    <section class="py-5" id="packages" style="background-color: var(--spatrack-soft-cream);">
+        <div class="container py-4">
+            <div class="text-center mb-5">
+                <span class="section-tag">Signature Combinations</span>
+                <h2 class="section-heading">Curated Ritual Packages</h2>
+                <div class="luxury-divider center"></div>
+                <p class="text-muted mx-auto" style="max-width: 620px;">
+                    Multi-service combination experiences designed for extended indulgence, combining therapeutic massages, facials, and scrubs at special bundle rates.
+                </p>
+            </div>
+
+            <div class="row g-4">
+                {% if packages %}
+                    {% for pkg in packages %}
+                    <div class="col-lg-6">
+                        <div class="treatment-card h-100 p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <span class="badge badge-gold mb-1">{{ pkg.package_code }}</span>
+                                    <h3 class="h5 brand-font mb-1" style="color: var(--spatrack-primary-brown);">{{ pkg.name }}</h3>
+                                </div>
+                                <span class="small fw-semibold text-muted">
+                                    <i class="bi bi-clock me-1" style="color: var(--spatrack-gold-beige);"></i> {{ pkg.total_duration_minutes }} mins
+                                </span>
+                            </div>
+
+                            <p class="small text-muted mb-3">{{ pkg.description }}</p>
+
+                            <!-- Included Services Breakdown -->
+                            <div class="p-3 rounded mb-3" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                                <div class="fw-bold small mb-2" style="color: var(--spatrack-primary-brown);">
+                                    <i class="bi bi-check2-circle me-1" style="color: var(--spatrack-gold-beige);"></i> Included Treatment Rituals ({{ pkg.services.count }}):
+                                </div>
+                                <ul class="list-unstyled mb-0 small">
+                                    {% for s in pkg.services.all %}
+                                    <li class="d-flex justify-content-between py-1 border-bottom" style="border-color: rgba(197, 166, 138, 0.4) !important;">
+                                        <span><i class="bi bi-flower1 me-2" style="color: var(--spatrack-gold-beige);"></i>{{ s.name }}</span>
+                                        <span class="text-muted">{{ s.duration_minutes }} mins</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <div>
+                                    <small class="text-muted d-block">Special Package Rate</small>
+                                    <span class="fs-4 fw-bold" style="color: var(--spatrack-primary-brown);">₹{{ pkg.package_price|floatformat:0 }}</span>
+                                    {% if pkg.package_discount > 0 %}
+                                        <span class="text-muted text-decoration-line-through small ms-1">₹{{ pkg.original_price_sum|floatformat:0 }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="text-end">
+                                    {% if pkg.package_discount > 0 %}
+                                        <span class="badge badge-success-spa d-block mb-1">Save ₹{{ pkg.package_discount|floatformat:0 }}</span>
+                                    {% endif %}
+                                    <small class="text-muted"><i class="bi bi-calendar2-check me-1"></i>Valid for {{ pkg.validity_days }} days</small>
+                                </div>
+                            </div>
+
+                            <div class="mt-auto pt-2">
+                                <a href="{% url 'landing:book_dispatch' %}?package={{ pkg.id }}" class="btn btn-gold-spa w-100 py-2 d-flex align-items-center justify-content-center gap-2 shadow-sm">
+                                    <i class="bi bi-gift"></i> Book Package Ritual
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. WHY CHOOSE US SECTION -->
+    <section class="py-5" id="why-us">
+        <div class="container py-4">
+            <div class="text-center mb-5">
+                <span class="section-tag">The SpaTrack Standard</span>
+                <h2 class="section-heading">Why Guests Trust Our Sanctuary</h2>
+                <div class="luxury-divider center"></div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-3">
+                    <div class="spa-card p-4 text-center h-100">
+                        <div class="stat-icon mx-auto mb-3" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige);">
+                            <i class="bi bi-person-badge"></i>
+                        </div>
+                        <h3 class="h6 brand-font mb-2">Qualified Therapists</h3>
+                        <p class="small text-muted mb-0">Every practitioner is certified with minimum 3+ years of clinical wellness and spa massage expertise.</p>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <div class="spa-card p-4 text-center h-100">
+                        <div class="stat-icon mx-auto mb-3" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige);">
+                            <i class="bi bi-sliders"></i>
+                        </div>
+                        <h3 class="h6 brand-font mb-2">Personalized Sessions</h3>
+                        <p class="small text-muted mb-0">Pressure levels, organic essential oils, and treatment focuses are tailored to your personal requirements.</p>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <div class="spa-card p-4 text-center h-100">
+                        <div class="stat-icon mx-auto mb-3" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige);">
+                            <i class="bi bi-calendar2-check"></i>
+                        </div>
+                        <h3 class="h6 brand-font mb-2">Instant Smart Booking</h3>
+                        <p class="small text-muted mb-0">Live real-time scheduling with automatic therapist matching and zero overlapping booking conflicts.</p>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <div class="spa-card p-4 text-center h-100">
+                        <div class="stat-icon mx-auto mb-3" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige);">
+                            <i class="bi bi-droplet-half"></i>
+                        </div>
+                        <h3 class="h6 brand-font mb-2">Pure Organic Botanicals</h3>
+                        <p class="small text-muted mb-0">We use only chemical-free, cold-pressed herbal oils and natural mineral scrubs crafted sustainably.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. TESTIMONIALS SECTION -->
+    <section class="py-5" style="background-color: var(--spatrack-soft-cream);">
+        <div class="container py-4">
+            <div class="text-center mb-5">
+                <span class="section-tag">Guest Experiences</span>
+                <h2 class="section-heading">Words from Our Valued Guests</h2>
+                <div class="luxury-divider center"></div>
+                <small class="text-muted fst-italic">Curated sample feedback from our signature treatment sessions.</small>
+            </div>
+
+            <div class="row g-4">
+                {% for t in testimonials %}
+                <div class="col-lg-4">
+                    <div class="testimonial-box d-flex flex-column justify-content-between">
+                        <div>
+                            <!-- Star Rating -->
+                            <div class="mb-3" style="color: var(--spatrack-gold-beige);">
+                                <i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill"></i>
+                            </div>
+                            <p class="small text-muted mb-3 fst-italic" style="line-height: 1.6;">
+                                "{{ t.comment }}"
+                            </p>
+                            <span class="badge badge-gold" style="font-size: 0.7rem;">{{ t.treatment }}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 mt-4 pt-3 border-top" style="border-color: var(--spatrack-light-brown) !important;">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 42px; height: 42px; background-color: var(--spatrack-primary-brown); color: var(--spatrack-warm-cream);">
+                                {{ t.avatar }}
+                            </div>
+                            <div>
+                                <h4 class="h6 mb-0 brand-font" style="color: var(--spatrack-primary-brown);">{{ t.name }}</h4>
+                                <small class="text-muted">{{ t.role }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. CONTACT & LOCATION SECTION -->
+    <section class="py-5" id="contact">
+        <div class="container py-4">
+            <div class="row gy-5">
+                <!-- Contact Details -->
+                <div class="col-lg-5">
+                    <span class="section-tag">Visit Our Sanctuary</span>
+                    <h2 class="section-heading mb-3">Connect with Our Concierge</h2>
+                    <div class="luxury-divider"></div>
+                    <p class="text-muted small mb-4" style="line-height: 1.6;">
+                        Have questions about treatment contraindications, customized rituals, or group bookings? Our concierge team is ready to assist.
+                    </p>
+
+                    <div class="d-flex flex-column gap-3 small">
+                        <div class="d-flex align-items-start gap-3">
+                            <i class="bi bi-geo-alt-fill fs-5" style="color: var(--spatrack-gold-beige);"></i>
+                            <div>
+                                <strong>Sanctuary Address</strong>
+                                <div class="text-muted">{{ spa_info.address }}</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-start gap-3">
+                            <i class="bi bi-telephone-fill fs-5" style="color: var(--spatrack-gold-beige);"></i>
+                            <div>
+                                <strong>Concierge Line</strong>
+                                <div class="text-muted">{{ spa_info.phone }}</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-start gap-3">
+                            <i class="bi bi-envelope-fill fs-5" style="color: var(--spatrack-gold-beige);"></i>
+                            <div>
+                                <strong>Email Enquiries</strong>
+                                <div class="text-muted">{{ spa_info.email }}</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-start gap-3">
+                            <i class="bi bi-clock-fill fs-5" style="color: var(--spatrack-gold-beige);"></i>
+                            <div>
+                                <strong>Sanctuary Operating Hours</strong>
+                                <div class="text-muted">{{ spa_info.hours }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact Form -->
+                <div class="col-lg-7">
+                    <div class="spa-card p-4 p-md-5">
+                        <h3 class="h5 brand-font mb-2" style="color: var(--spatrack-primary-brown);">Send a Message</h3>
+                        <p class="small text-muted mb-4">Leave your details and treatment interest, and our team will get in touch promptly.</p>
+                        <form method="post" action="{% url 'landing:home' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="contact_form" value="1">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                                    <input type="text" name="name" class="form-control" placeholder="Your Name" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Contact Phone <span class="text-danger">*</span></label>
+                                    <input type="text" name="phone" class="form-control" placeholder="+91 98765 43210" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Email Address</label>
+                                    <input type="email" name="email" class="form-control" placeholder="your.email@example.com">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Message / Treatment Inquiry</label>
+                                    <textarea name="message" class="form-control" rows="3" placeholder="Tell us how we can help you relax..."></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-primary-spa w-100 py-2 d-flex align-items-center justify-content-center gap-2">
+                                        <i class="bi bi-send"></i> Submit Inquiry
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 9. LUXURY FOOTER -->
+    <footer class="spa-footer pt-5 pb-3">
+        <div class="container">
+            <div class="row gy-4 mb-4">
+                <div class="col-lg-4">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-flower1" style="color: var(--spatrack-gold-beige); font-size: 1.6rem;"></i>
+                        <span class="brand-font fs-4 text-white">SpaTrack</span>
+                    </div>
+                    <p class="small text-white-50 mb-3" style="max-width: 320px; line-height: 1.6;">
+                        A luxury spa appointment and wellness management sanctuary dedicated to pure restoration, peace and balance.
+                    </p>
+                    <div class="small text-white-50">
+                        GSTIN: {{ spa_info.gstin }}
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-2">
+                    <h4 class="h6 text-white brand-font mb-3">Quick Navigation</h4>
+                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+                        <li><a href="#hero">Home</a></li>
+                        <li><a href="#about">About Sanctuary</a></li>
+                        <li><a href="#services">Services Menu</a></li>
+                        <li><a href="#packages">Curated Packages</a></li>
+                        <li><a href="#contact">Contact &amp; Map</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <h4 class="h6 text-white brand-font mb-3">Therapeutic Focus</h4>
+                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+                        <li><a href="#services">Full Body Swedish</a></li>
+                        <li><a href="#services">Deep Tissue Massage</a></li>
+                        <li><a href="#services">Aromatherapy Oils</a></li>
+                        <li><a href="#services">Herbal Facials</a></li>
+                        <li><a href="#services">Shirodhara Head Therapy</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-3">
+                    <h4 class="h6 text-white brand-font mb-3">Schedule a Treatment</h4>
+                    <p class="small text-white-50 mb-3">Experience our bespoke therapeutic care today.</p>
+                    <a href="{% url 'landing:book_dispatch' %}" class="btn btn-gold-spa btn-sm w-100 py-2 shadow-sm d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-calendar-plus-fill"></i> Book Appointment Now
+                    </a>
+                </div>
+            </div>
+
+            <div class="border-top pt-3 text-center small text-white-50" style="border-color: rgba(197, 166, 138, 0.25) !important;">
+                &copy; 2026 SpaTrack – Spa Appointment &amp; Management System. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

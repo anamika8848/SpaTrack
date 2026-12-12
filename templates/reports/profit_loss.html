@@ -1,0 +1,70 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Profit &amp; Loss Statement – SpaTrack{% endblock %}
+{% block page_title %}Profit &amp; Loss (P&amp;L) Statement{% endblock %}
+{% block page_subtitle %}Period: {{ start_date|date:"d M Y" }} to {{ end_date|date:"d M Y" }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="{% url 'reports:overview' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Reports
+    </a>
+    <a href="?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&export=csv" class="btn btn-primary-spa btn-sm">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export P&amp;L to CSV
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="spa-card p-4">
+            <div class="text-center mb-4 pb-3 border-bottom" style="border-color: var(--spatrack-light-brown) !important;">
+                <h3 class="h4 brand-font mb-1" style="color: var(--spatrack-primary-brown);">Executive Statement of Operations</h3>
+                <small class="text-muted">Accounting Period: {{ start_date|date:"d M Y" }} &ndash; {{ end_date|date:"d M Y" }}</small>
+            </div>
+
+            <!-- Revenue Section -->
+            <div class="mb-4">
+                <h4 class="h6 text-uppercase fw-bold mb-3" style="color: var(--spatrack-gold-beige); letter-spacing: 0.05em;">
+                    <i class="bi bi-plus-circle me-1"></i> Operating Inflow (Revenue)
+                </h4>
+                <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: rgba(197, 166, 138, 0.4) !important;">
+                    <span>Client Service &amp; Treatment Receipts</span>
+                    <span class="fw-bold">₹{{ pnl.collected_revenue|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 fw-bold" style="color: var(--spatrack-primary-brown);">
+                    <span>Total Gross Operating Inflow</span>
+                    <span class="fs-5">₹{{ pnl.collected_revenue|floatformat:2 }}</span>
+                </div>
+            </div>
+
+            <!-- Expenses & Costs Section -->
+            <div class="mb-4">
+                <h4 class="h6 text-uppercase fw-bold mb-3" style="color: #c62828; letter-spacing: 0.05em;">
+                    <i class="bi bi-dash-circle me-1"></i> Operating Outflow (Costs &amp; Overheads)
+                </h4>
+                <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: rgba(197, 166, 138, 0.4) !important;">
+                    <span>Product, Oils &amp; Consumables Procurement (Purchases)</span>
+                    <span class="text-danger fw-semibold">- ₹{{ pnl.total_purchases|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: rgba(197, 166, 138, 0.4) !important;">
+                    <span>Operating Overheads (Rent, Utilities, Salaries, Maintenance)</span>
+                    <span class="text-danger fw-semibold">- ₹{{ pnl.total_expenses|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 fw-bold text-danger">
+                    <span>Total Operating Outflow</span>
+                    <span class="fs-5">- ₹{{ pnl.total_cost|floatformat:2 }}</span>
+                </div>
+            </div>
+
+            <!-- Net Result -->
+            <div class="p-4 rounded-3 text-center" style="background-color: var(--spatrack-warm-cream); border: 2px solid var(--spatrack-gold-beige);">
+                <small class="text-muted d-block text-uppercase fw-bold">Net Operating Profit / (Loss)</small>
+                <div class="fs-2 fw-bold my-1" style="color: {% if pnl.net_profit >= 0 %}#2e7d32{% else %}#c62828{% endif %};">
+                    ₹{{ pnl.net_profit|floatformat:2 }}
+                </div>
+                <span class="badge badge-gold fs-6">Net Profit Margin: {{ pnl.margin_percent }}%</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

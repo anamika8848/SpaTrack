@@ -1,0 +1,72 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Record Leave for {{ therapist.full_name }} – SpaTrack{% endblock %}
+{% block page_title %}Record Practitioner Leave{% endblock %}
+{% block page_subtitle %}Schedule approved or pending absence for {{ therapist.full_name }}{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="spa-card">
+            <div class="spa-card-header d-flex justify-content-between align-items-center">
+                <h3 class="h6 mb-0 brand-font">
+                    <i class="bi bi-calendar-x me-2" style="color: var(--spatrack-gold-beige);"></i> Leave Request / Schedule
+                </h3>
+                <a href="{% url 'therapists:detail' therapist.pk %}" class="btn btn-outline-spa btn-sm">Back to Profile</a>
+            </div>
+            <div class="spa-card-body p-4">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger py-2 small">
+                            {% for err in form.non_field_errors %}
+                                <div>{{ err }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label">Start Date <span class="text-danger">*</span></label>
+                        {{ form.start_date }}
+                        {% if form.start_date.errors %}
+                            <div class="text-danger small mt-1">{{ form.start_date.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">End Date <span class="text-danger">*</span></label>
+                        {{ form.end_date }}
+                        {% if form.end_date.errors %}
+                            <div class="text-danger small mt-1">{{ form.end_date.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Reason / Notes <span class="text-danger">*</span></label>
+                        {{ form.reason }}
+                        {% if form.reason.errors %}
+                            <div class="text-danger small mt-1">{{ form.reason.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Approval Status <span class="text-danger">*</span></label>
+                        {{ form.status }}
+                        {% if form.status.errors %}
+                            <div class="text-danger small mt-1">{{ form.status.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'therapists:detail' therapist.pk %}" class="btn btn-outline-spa">Cancel</a>
+                        <button type="submit" class="btn btn-primary-spa px-4">
+                            <i class="bi bi-calendar-check me-1"></i> Save Leave
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

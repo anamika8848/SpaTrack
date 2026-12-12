@@ -1,0 +1,62 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Therapist Performance – SpaTrack{% endblock %}
+{% block page_title %}Practitioner Utilization &amp; Performance{% endblock %}
+{% block page_subtitle %}Period: {{ start_date|date:"d M Y" }} to {{ end_date|date:"d M Y" }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="{% url 'reports:overview' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Reports
+    </a>
+    <a href="?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&export=csv" class="btn btn-primary-spa btn-sm">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export to CSV
+    </a>
+</div>
+
+<div class="spa-card p-0">
+    <div class="table-responsive">
+        <table class="table table-spa mb-0">
+            <thead>
+                <tr>
+                    <th>Therapist Code</th>
+                    <th>Practitioner Name</th>
+                    <th>Specializations</th>
+                    <th>Treatments Fulfilled</th>
+                    <th>Hours Served</th>
+                    <th class="text-end">Attributed Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if therapists_perf %}
+                    {% for tp in therapists_perf %}
+                    <tr>
+                        <td class="fw-bold">{{ tp.therapist.therapist_code }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ tp.therapist.full_name }}</div>
+                            <small class="text-muted"><i class="bi bi-telephone me-1"></i>{{ tp.therapist.phone }}</small>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% for s in tp.therapist.qualified_services.all|slice:":3" %}
+                                    <span class="badge badge-gold" style="font-size: 0.65rem;">{{ s.name }}</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="fw-bold fs-6">{{ tp.completed_count }}</td>
+                        <td>{{ tp.hours_served }} hrs</td>
+                        <td class="text-end fw-bold" style="color: var(--spatrack-primary-brown);">
+                            ₹{{ tp.revenue|floatformat:2 }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">No practitioner activities recorded for this period.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

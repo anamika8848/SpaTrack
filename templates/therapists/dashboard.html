@@ -1,0 +1,476 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Therapist Workspace – SpaTrack{% endblock %}
+{% block page_title %}Practitioner Workspace{% endblock %}
+{% block page_subtitle %}Personal schedule, treatment assignments and service status updates{% endblock %}
+
+{% block dashboard_content %}
+<!-- Practitioner Welcome & Status Banner -->
+<div class="spa-card mb-4 p-4" style="background: linear-gradient(135deg, var(--spatrack-primary-brown), #4e3223); color: var(--spatrack-warm-cream);">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <span class="badge badge-gold mb-2">Dedicated Therapist Workspace</span>
+            <h2 class="h3 mb-1 brand-font text-white">{{ profile.full_name }}</h2>
+            <p class="mb-0 text-white-50">
+                <i class="bi bi-clock me-1"></i> Shift: 9:00 AM – 6:00 PM | Active Practitioner Roster
+            </p>
+        </div>
+        <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+            <div class="d-inline-flex align-items-center gap-2 p-2 rounded px-3" style="background-color: rgba(255, 255, 255, 0.12); border: 1px solid rgba(184, 149, 100, 0.4);">
+                {% if therapist.status == 'AVAILABLE' %}
+                    <span class="rounded-circle" style="width: 10px; height: 10px; background-color: var(--spatrack-success);"></span>
+                    <span class="small fw-semibold text-white">Status: Available</span>
+                {% elif therapist.status == 'ON_BREAK' %}
+                    <span class="rounded-circle" style="width: 10px; height: 10px; background-color: var(--spatrack-warning);"></span>
+                    <span class="small fw-semibold text-white">Status: Taking a Break</span>
+                {% elif therapist.status == 'OFFLINE' %}
+                    <span class="rounded-circle" style="width: 10px; height: 10px; background-color: var(--spatrack-danger);"></span>
+                    <span class="small fw-semibold text-white">Status: Offline</span>
+                {% elif therapist.status == 'ON_LEAVE' %}
+                    <span class="rounded-circle" style="width: 10px; height: 10px; background-color: var(--spatrack-danger);"></span>
+                    <span class="small fw-semibold text-white">Status: On Leave</span>
+                {% else %}
+                    <span class="rounded-circle" style="width: 10px; height: 10px; background-color: gray;"></span>
+                    <span class="small fw-semibold text-white">Status: {{ therapist.get_status_display }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- My Availability Status Section -->
+<div class="spa-card mb-4 p-4 shadow-sm">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h3 class="h5 mb-0 brand-font">
+                    <i class="bi bi-person-check me-1" style="color: var(--spatrack-gold-beige);"></i> My Availability Status
+                </h3>
+                {% if therapist.status == 'AVAILABLE' %}
+                    <span class="badge badge-success-spa bg-success px-3 py-1 fs-6">Available</span>
+                {% elif therapist.status == 'ON_BREAK' %}
+                    <span class="badge badge-warning-spa bg-warning text-dark px-3 py-1 fs-6">Taking a Break</span>
+                {% elif therapist.status == 'OFFLINE' %}
+                    <span class="badge badge-danger-spa bg-danger px-3 py-1 fs-6">Offline</span>
+                {% elif therapist.status == 'ON_LEAVE' %}
+                    <span class="badge badge-danger-spa bg-danger px-3 py-1 fs-6">On Leave</span>
+                {% else %}
+                    <span class="badge bg-secondary px-3 py-1 fs-6">{{ therapist.get_status_display }}</span>
+                {% endif %}
+            </div>
+            <p class="text-muted small mb-0">
+                <i class="bi bi-clock-history me-1"></i> Last updated: <strong>{{ therapist.status_updated_at|date:"M d, Y, h:i A"|default:"Not recorded yet" }}</strong>
+            </p>
+        </div>
+
+        <div>
+            {% if therapist.status == 'ON_LEAVE' or active_leave %}
+                <!-- On Leave Controls with Confirmation Dialog -->
+                <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
+                    <form method="post" action="{% url 'therapists:early_return' %}" onsubmit="return confirm('You are currently on approved leave. Are you sure you want to return to work and become available for appointments?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success d-inline-flex align-items-center gap-2 shadow-sm">
+                            <i class="bi bi-arrow-return-left"></i> I'm Available Now
+                        </button>
+                    </form>
+                </div>
+            {% else %}
+                <!-- Regular Availability Status Controls -->
+                <form method="post" action="{% url 'therapists:change_status' %}" class="d-flex flex-wrap gap-2">
+                    {% csrf_token %}
+                    <button type="submit" name="status" value="AVAILABLE" class="btn {% if therapist.status == 'AVAILABLE' %}btn-success text-white shadow-sm disabled{% else %}btn-outline-success{% endif %} d-inline-flex align-items-center gap-1" {% if therapist.status == 'AVAILABLE' %}disabled{% endif %}>
+                        <i class="bi bi-check-circle-fill"></i> Available
+                    </button>
+                    <button type="submit" name="status" value="ON_BREAK" class="btn {% if therapist.status == 'ON_BREAK' %}btn-warning text-dark shadow-sm disabled{% else %}btn-outline-warning text-dark{% endif %} d-inline-flex align-items-center gap-1" {% if therapist.status == 'ON_BREAK' %}disabled{% endif %}>
+                        <i class="bi bi-cup-hot-fill"></i> Taking a Break
+                    </button>
+                    <button type="submit" name="status" value="OFFLINE" class="btn {% if therapist.status == 'OFFLINE' %}btn-danger text-white shadow-sm disabled{% else %}btn-outline-danger{% endif %} d-inline-flex align-items-center gap-1" {% if therapist.status == 'OFFLINE' %}disabled{% endif %}>
+                        <i class="bi bi-power"></i> Offline
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if therapist.status == 'ON_LEAVE' or active_leave %}
+        <div class="alert alert-danger mt-3 mb-0 d-flex align-items-center gap-2" role="alert">
+            <i class="bi bi-calendar-x fs-4"></i>
+            <div>
+                <strong>You are currently on approved leave:</strong>
+                {{ active_leave.start_date|date:"F d, Y" }} to {{ active_leave.end_date|date:"F d, Y" }}
+                {% if active_leave.reason %}
+                    &mdash; <em>{{ active_leave.reason }}</em>
+                {% endif %}
+                <div class="small mt-1 text-dark">
+                    You will not be assigned new appointments during your leave. If you are ready to take clients early, click <strong>"I'm Available Now"</strong> above.
+                </div>
+            </div>
+        </div>
+    {% elif upcoming_leave %}
+        <div class="alert alert-info mt-3 mb-0 d-flex align-items-center gap-2 py-2" role="alert">
+            <i class="bi bi-info-circle fs-5"></i>
+            <small>
+                <strong>Notice:</strong> You have upcoming approved leave scheduled from <strong>{{ upcoming_leave.start_date|date:"M d, Y" }}</strong> to <strong>{{ upcoming_leave.end_date|date:"M d, Y" }}</strong>.
+            </small>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Counters Row -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="stat-label">Today's Assigned Treatments</div>
+            <div class="stat-value">{{ today_sessions|length }}</div>
+            <small class="text-muted"><i class="bi bi-calendar-day me-1"></i>Sessions scheduled today</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="stat-label">Upcoming Schedule</div>
+            <div class="stat-value">{{ upcoming_appointments|length }}</div>
+            <small class="text-muted"><i class="bi bi-calendar-week me-1"></i>Future bookings</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="stat-label">Total Fulfilled Treatments</div>
+            <div class="stat-value text-success">{{ completed_sessions_count }}</div>
+            <small class="text-success"><i class="bi bi-check2-all me-1"></i>Completed successfully</small>
+        </div>
+    </div>
+</div>
+
+<!-- Sessions & Clients -->
+<div class="row g-4">
+    <!-- Today's Schedule Timeline -->
+    <div class="col-lg-8">
+        <div class="spa-card">
+            <div class="spa-card-header d-flex justify-content-between align-items-center">
+                <h3 class="h6 mb-0 brand-font">
+                    <i class="bi bi-clock-history me-2" style="color: var(--spatrack-gold-beige);"></i> Today's Assigned Sessions ({{ today_date }})
+                </h3>
+                <span class="badge badge-gold">{{ today_sessions|length }} Treatments</span>
+            </div>
+            <div class="spa-card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-spa mb-0">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Service</th>
+                                <th>Client</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if today_sessions %}
+                                {% for item in today_sessions %}
+                                <tr>
+                                    <td class="fw-bold">{{ item.start_time|time:"H:i" }} – {{ item.end_time|time:"H:i" }}</td>
+                                    <td>
+                                        <div class="fw-semibold">{{ item.service.name }}</div>
+                                        <small class="text-muted">{{ item.service.category.name }}</small>
+                                    </td>
+                                    <td>{{ item.appointment.customer.full_name }}</td>
+                                    <td>{{ item.duration_minutes }} mins</td>
+                                    <td>
+                                        {% if item.status == 'COMPLETED' %}
+                                            <span class="badge badge-success-spa">Completed</span>
+                                        {% elif item.status == 'IN_PROGRESS' %}
+                                            <span class="badge badge-warning-spa">In Progress</span>
+                                        {% else %}
+                                            <span class="badge badge-gold">{{ item.get_status_display }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <a href="{% url 'appointments:detail' item.appointment.pk %}" class="btn btn-outline-spa btn-sm py-0 px-2" title="View Full Booking Details">
+                                                <i class="bi bi-eye"></i> Details
+                                            </a>
+                                            {% if item.status != 'COMPLETED' %}
+                                            <form method="post" action="{% url 'therapists:update_session_status' item.id %}" class="d-inline-flex gap-1 mb-0">
+                                                {% csrf_token %}
+                                                {% if item.status != 'IN_PROGRESS' %}
+                                                <button type="submit" name="status" value="IN_PROGRESS" class="btn btn-outline-spa btn-sm py-0 px-2" title="Mark In Progress">
+                                                    Start
+                                                </button>
+                                                {% endif %}
+                                                <button type="submit" name="status" value="COMPLETED" class="btn btn-primary-spa btn-sm py-0 px-2" title="Mark Completed">
+                                                    <i class="bi bi-check2"></i> Complete
+                                                </button>
+                                            </form>
+                                            {% else %}
+                                                <small class="text-success ms-1"><i class="bi bi-check-circle-fill me-1"></i>Finished</small>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-muted">
+                                        <i class="bi bi-cup-hot fs-2 d-block mb-2" style="color: var(--spatrack-gold-beige);"></i>
+                                        No treatments assigned for you today yet.
+                                        <p class="small text-muted mb-0">Assignments will automatically appear when bookings are scheduled.</p>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Working Hours & Preferences -->
+    <div class="col-lg-4">
+        <div class="spa-card p-4">
+            <h3 class="h6 mb-3 brand-font">
+                <i class="bi bi-calendar-range me-2" style="color: var(--spatrack-gold-beige);"></i> Schedule & Availability
+            </h3>
+            <div class="p-3 rounded mb-3" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                <div class="small fw-semibold mb-1" style="color: var(--spatrack-primary-brown);">Standard Working Days</div>
+                <div class="text-muted small">Monday – Saturday</div>
+                <hr style="border-color: var(--spatrack-light-brown); margin: 0.5rem 0;">
+                <div class="small fw-semibold mb-1" style="color: var(--spatrack-primary-brown);">Operating Shift Hours</div>
+                <div class="text-muted small">09:00 AM – 06:00 PM</div>
+                <hr style="border-color: var(--spatrack-light-brown); margin: 0.5rem 0;">
+                <div class="small fw-semibold mb-1" style="color: var(--spatrack-primary-brown);">Designated Lunch Break</div>
+                <div class="text-muted small">01:00 PM – 02:00 PM</div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <a href="{% url 'accounts:profile' %}" class="btn btn-outline-spa btn-sm">
+                    <i class="bi bi-person-gear me-1"></i> Update Profile & Skills
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Schedule & Future Bookings Section -->
+<div class="row g-4 mt-2">
+    <div class="col-12">
+        <div class="spa-card">
+            <div class="spa-card-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                <div>
+                    <h3 class="h6 mb-0 brand-font">
+                        <i class="bi bi-calendar-check me-2" style="color: var(--spatrack-gold-beige);"></i> Upcoming Appointments & Schedule
+                    </h3>
+                    <small class="text-muted">Chronological schedule of future client treatments assigned to you</small>
+                </div>
+                <span class="badge badge-gold">{{ upcoming_appointments|length }} Upcoming Booking{{ upcoming_appointments|length|pluralize }}</span>
+            </div>
+            <div class="spa-card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-spa mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Booking Ref</th>
+                                <th>Appointment Date</th>
+                                <th>Assigned Timing</th>
+                                <th>Client / Guest</th>
+                                <th>Contact Number</th>
+                                <th>Assigned Services</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if upcoming_appointments %}
+                                {% for appt in upcoming_appointments %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold brand-font" style="color: var(--spatrack-primary-brown);">
+                                            #{{ appt.booking_reference }}
+                                        </div>
+                                        <small class="text-muted">ID: {{ appt.id }}</small>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">{{ appt.appointment_date|date:"D, M d, Y" }}</div>
+                                        {% if appt.appointment_date == tomorrow %}
+                                            <span class="badge badge-gold" style="font-size: 0.7rem;"><i class="bi bi-bell-fill me-1"></i>Tomorrow</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">
+                                            <i class="bi bi-clock me-1 text-muted"></i>{{ appt.assigned_start_time|time:"h:i A" }} – {{ appt.assigned_end_time|time:"h:i A" }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">{{ appt.customer.full_name }}</div>
+                                    </td>
+                                    <td>
+                                        {% if appt.customer.phone %}
+                                            <span class="small"><i class="bi bi-telephone me-1 text-muted"></i>{{ appt.customer.phone }}</span>
+                                        {% else %}
+                                            <span class="text-muted small">Not provided</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% for item in appt.therapist_items %}
+                                            <div class="{% if not forloop.last %}mb-1 pb-1 border-bottom{% endif %}" style="border-color: rgba(184, 149, 100, 0.2) !important;">
+                                                <span class="fw-semibold">{{ item.service.name }}</span>
+                                                {% if appt.therapist_items|length > 1 %}
+                                                    <small class="text-muted d-block">
+                                                        {{ item.start_time|time:"h:i A" }} – {{ item.end_time|time:"h:i A" }} ({{ item.duration_minutes }}m)
+                                                    </small>
+                                                {% endif %}
+                                            </div>
+                                        {% empty %}
+                                            <span class="text-muted small">No services assigned</span>
+                                        {% endfor %}
+                                    </td>
+                                    <td>
+                                        <span class="fw-semibold">{{ appt.assigned_duration }} mins</span>
+                                    </td>
+                                    <td>
+                                        {% if appt.status == 'COMPLETED' %}
+                                            <span class="badge badge-success-spa">Completed</span>
+                                        {% elif appt.status == 'IN_PROGRESS' %}
+                                            <span class="badge badge-warning-spa">In Progress</span>
+                                        {% elif appt.status == 'CANCELLED' %}
+                                            <span class="badge badge-danger-spa">Cancelled</span>
+                                        {% else %}
+                                            <span class="badge badge-gold">{{ appt.get_status_display }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <a href="{% url 'appointments:detail' appt.pk %}" class="btn btn-primary-spa btn-sm py-1 px-3 d-inline-flex align-items-center gap-1 shadow-sm" title="View Full Booking Details">
+                                            <i class="bi bi-eye"></i> View Details
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="9" class="text-center py-5 text-muted">
+                                        <i class="bi bi-calendar-check fs-2 d-block mb-2" style="color: var(--spatrack-gold-beige);"></i>
+                                        <div class="fw-semibold mb-1">No upcoming appointments scheduled</div>
+                                        <p class="small text-muted mb-0">Future treatment sessions assigned to you will automatically appear here.</p>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- My Leave Applications Section -->
+<div class="row g-4 mt-2 mb-4">
+    <div class="col-12">
+        <div class="spa-card">
+            <div class="spa-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h3 class="h6 mb-0 brand-font">
+                    <i class="bi bi-calendar-event me-2" style="color: var(--spatrack-gold-beige);"></i> My Leave Applications
+                </h3>
+                <a href="{% url 'therapists:leave_apply' %}" class="btn btn-primary-spa btn-sm d-inline-flex align-items-center gap-1 shadow-sm">
+                    <i class="bi bi-calendar-plus"></i> Apply for Leave
+                </a>
+            </div>
+            <div class="spa-card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-spa mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Leave Period</th>
+                                <th>Reason</th>
+                                <th>Applied On</th>
+                                <th>Status</th>
+                                <th>Admin Remarks</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if leave_applications %}
+                                {% for leave in leave_applications %}
+                                <tr>
+                                    <td class="text-nowrap">
+                                        <div class="fw-semibold" style="color: var(--spatrack-primary-brown);">
+                                            <i class="bi bi-calendar3 me-1 text-muted"></i>{{ leave.start_date|date:"d M Y" }} – {{ leave.end_date|date:"d M Y" }}
+                                        </div>
+                                        <small class="text-muted d-block">
+                                            {{ leave.duration_days }} day{{ leave.duration_days|pluralize }} &bull; <span class="badge badge-spa">{{ leave.get_leave_type_display }}</span>
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <div>{{ leave.reason|default:"No reason stated" }}</div>
+                                        {% if leave.additional_notes %}
+                                            <small class="text-muted d-block"><em>Note: {{ leave.additional_notes }}</em></small>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-nowrap small text-muted">
+                                        {{ leave.created_at|date:"d M Y, H:i" }}
+                                    </td>
+                                    <td>
+                                        {% if leave.status == 'PENDING' %}
+                                            <span class="badge bg-warning text-dark px-2 py-1">Pending</span>
+                                        {% elif leave.status == 'APPROVED' %}
+                                            <span class="badge bg-success text-white px-2 py-1">Approved</span>
+                                        {% elif leave.status == 'REJECTED' %}
+                                            <span class="badge bg-danger text-white px-2 py-1">Rejected</span>
+                                        {% elif leave.status == 'CANCELLED' %}
+                                            <span class="badge bg-secondary text-white px-2 py-1">Cancelled</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ leave.get_status_display }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if leave.admin_remarks %}
+                                            <div class="small fw-semibold {% if leave.status == 'REJECTED' %}text-danger{% elif leave.status == 'APPROVED' %}text-success{% else %}text-dark{% endif %}">
+                                                {{ leave.admin_remarks }}
+                                            </div>
+                                            {% if leave.approved_by %}
+                                                <small class="text-muted d-block">By {{ leave.approved_by.get_full_name|default:leave.approved_by.username }}</small>
+                                            {% elif leave.rejected_by %}
+                                                <small class="text-muted d-block">By {{ leave.rejected_by.get_full_name|default:leave.rejected_by.username }}</small>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted small">&mdash;</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        {% if leave.status == 'PENDING' %}
+                                            <form method="post" action="{% url 'therapists:leave_cancel' leave.pk %}" onsubmit="return confirm('Are you sure you want to cancel this leave application?');" class="d-inline">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2" title="Cancel this pending leave request">
+                                                    <i class="bi bi-x-circle me-1"></i> Cancel
+                                                </button>
+                                            </form>
+                                        {% elif leave.status == 'APPROVED' and leave.is_early_return %}
+                                            <span class="badge bg-info text-dark">Returned Early</span>
+                                        {% elif leave.status == 'APPROVED' %}
+                                            <span class="badge badge-success-spa">Confirmed</span>
+                                        {% else %}
+                                            <span class="text-muted small">&mdash;</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-muted">
+                                        <i class="bi bi-calendar2-plus fs-2 d-block mb-2" style="color: var(--spatrack-gold-beige);"></i>
+                                        <div class="fw-semibold mb-1">No leave applications on record</div>
+                                        <p class="small text-muted mb-2">When you submit scheduled time off, your application history and administrator decisions will appear here.</p>
+                                        <a href="{% url 'therapists:leave_apply' %}" class="btn btn-outline-spa btn-sm">
+                                            <i class="bi bi-calendar-plus me-1"></i> Apply for Leave Now
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

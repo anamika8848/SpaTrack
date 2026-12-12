@@ -1,0 +1,280 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Front-Desk Reception Console – SpaTrack{% endblock %}
+{% block page_title %}Reception Console{% endblock %}
+{% block page_subtitle %}Daily reception workflow, walk-in management and appointment tracking{% endblock %}
+
+{% block dashboard_content %}
+<!-- Today's Operational Banner -->
+{% if alert_therapists %}
+<div class="alert alert-warning alert-dismissible fade show d-flex align-items-center gap-3 mb-4 shadow-sm" role="alert" style="border-left: 5px solid #e65100; background-color: #fff8e1;">
+    <i class="bi bi-exclamation-triangle-fill fs-4 text-warning"></i>
+    <div>
+        <strong>Staff Attention Required:</strong>
+        {% for at in alert_therapists %}
+            <strong>{{ at.full_name }}</strong> ({{ at.therapist_code }}) is currently marked as <em>{{ at.get_status_display }}</em> but has active scheduled appointments today.{% if not forloop.last %}, {% endif %}
+        {% endfor %}
+        Please verify coverage or reassign bookings if needed.
+    </div>
+    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
+<div class="spa-card mb-4 p-4" style="background: linear-gradient(135deg, var(--spatrack-primary-brown), #4e3223); color: var(--spatrack-warm-cream);">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <span class="badge badge-gold mb-2">Daily Reception Console</span>
+            <h2 class="h3 mb-2 brand-font text-white">{{ metrics.today_date }}</h2>
+            <p class="mb-0 text-white-50">Welcome, {{ user.first_name|default:user.username }}. Manage walk-ins, assign qualified therapists, and fulfill client treatments seamlessly.</p>
+        </div>
+        <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+            <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                <a href="{% url 'customers:create' %}" class="btn btn-gold-spa d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-person-plus-fill"></i> Register Walk-in
+                </a>
+                <a href="{% url 'appointments:create' %}" class="btn btn-outline-light d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-calendar-plus"></i> New Booking
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Operational Counters -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Today's Schedule</div>
+            <div class="stat-value">{{ metrics.today_appointments }}</div>
+            <small class="text-muted"><i class="bi bi-calendar-check me-1"></i>Appointments today</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Upcoming Sessions</div>
+            <div class="stat-value">{{ metrics.upcoming_appointments }}</div>
+            <small class="text-muted"><i class="bi bi-clock-history me-1"></i>Future bookings</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Available Therapists</div>
+            <div class="stat-value">{{ metrics.total_therapists }}</div>
+            <small class="text-success"><i class="bi bi-shield-check me-1"></i>On active roster</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Completed Today</div>
+            <div class="stat-value text-success">{{ metrics.completed_appointments }}</div>
+            <small class="text-success"><i class="bi bi-check-circle me-1"></i>Treatments finished</small>
+        </div>
+    </div>
+</div>
+
+<!-- Active Workflow Rows -->
+<div class="row g-4">
+    <!-- Today's Appointments Queue - Full Content Width -->
+    <div class="col-12">
+        <div class="spa-card">
+            <div class="spa-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h3 class="h6 mb-0 brand-font">
+                    <i class="bi bi-list-check me-2" style="color: var(--spatrack-gold-beige);"></i> Today's Appointment Queue
+                </h3>
+                <div class="d-flex align-items-center gap-2">
+                    <form method="get" action="{% url 'dashboard:staff_dashboard' %}" class="d-flex align-items-center gap-2 m-0">
+                        {% if selected_status %}
+                            <input type="hidden" name="status" value="{{ selected_status }}">
+                        {% endif %}
+                        <div class="input-group input-group-sm" style="width: 260px;">
+                            <span class="input-group-text bg-white border-end-0" style="color: var(--spatrack-primary-brown);">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" name="q" id="appointmentSearchInput" class="form-control form-control-sm border-start-0" placeholder="Search customer / booking..." value="{{ search_query|default:'' }}">
+                            {% if search_query %}
+                                <a href="{% url 'dashboard:staff_dashboard' %}{% if selected_status %}?status={{ selected_status }}{% endif %}" class="btn btn-outline-secondary btn-sm" title="Clear Search">
+                                    <i class="bi bi-x-lg"></i>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="spa-card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-spa mb-0 align-middle" id="appointmentQueueTable">
+                        <thead>
+                            <tr>
+                                <th>Appointment Date</th>
+                                <th>Time</th>
+                                <th>Client Name</th>
+                                <th>Services</th>
+                                <th>Therapist</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if metrics.recent_appointments %}
+                                {% for appt in metrics.recent_appointments %}
+                                <tr class="appointment-row">
+                                    <td class="fw-semibold text-nowrap" style="color: var(--spatrack-primary-brown);">
+                                        <i class="bi bi-calendar3 me-1 text-muted"></i>{{ appt.appointment_date|date:"d M Y" }}
+                                    </td>
+                                    <td class="fw-bold text-nowrap">{{ appt.start_time|time:"H:i" }}</td>
+                                    <td>
+                                        <a href="{% url 'appointments:detail' appt.pk %}" class="fw-semibold text-decoration-none" style="color: var(--spatrack-primary-brown);" title="View Appointment Details">
+                                            {{ appt.customer.full_name }}
+                                        </a>
+                                        <div><small class="text-muted">{{ appt.customer.phone }}</small></div>
+                                    </td>
+                                    <td>
+                                        {% with item_count=appt.items.count %}
+                                            {{ item_count }} service{{ item_count|pluralize }}
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        {% with first_item=appt.items.first %}
+                                            {% if first_item and first_item.therapist %}
+                                                <span class="badge badge-spa">{{ first_item.therapist.full_name }}</span>
+                                            {% else %}
+                                                <span class="badge bg-light text-muted border">Assigned</span>
+                                            {% endif %}
+                                        {% endwith %}
+                                    </td>
+                                    <td><span class="badge badge-gold">{{ appt.status }}</span></td>
+                                    <td class="text-end">
+                                        <a href="{% url 'appointments:detail' appt.pk %}" class="btn btn-outline-spa btn-sm py-1 px-2">Manage</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-5 text-muted">
+                                        <i class="bi bi-cup-hot fs-2 d-block mb-2" style="color: var(--spatrack-gold-beige);"></i>
+                                        No appointments queued for today yet.
+                                        <div class="mt-2">
+                                            <a href="{% url 'appointments:create' %}" class="btn btn-primary-spa btn-sm">Book First Walk-in Client</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Therapists Roster & Live Availability Status - Full Content Width Immediately Below Queue -->
+    <div class="col-12">
+        <div class="spa-card">
+            <div class="spa-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <h3 class="h6 mb-0 brand-font">
+                        <i class="bi bi-person-badge me-2" style="color: var(--spatrack-gold-beige);"></i> Therapist Availability
+                    </h3>
+                    <span class="badge badge-gold">{{ available_count|default:metrics.available_therapists|length }} Available</span>
+                </div>
+                <!-- Live Availability Status Filters -->
+                <div class="d-flex flex-wrap gap-1">
+                    <a href="{% url 'dashboard:staff_dashboard' %}{% if search_query %}?q={{ search_query }}{% endif %}" class="btn btn-xs py-1 px-2 {% if not selected_status %}btn-dark text-white{% else %}btn-outline-secondary{% endif %}" style="font-size: 0.8rem;">
+                        All ({{ all_therapists_count }})
+                    </a>
+                    <a href="{% url 'dashboard:staff_dashboard' %}?status=AVAILABLE{% if search_query %}&q={{ search_query }}{% endif %}" class="btn btn-xs py-1 px-2 {% if selected_status == 'AVAILABLE' %}btn-success text-white{% else %}btn-outline-success{% endif %}" style="font-size: 0.8rem;">
+                        Available ({{ available_count }})
+                    </a>
+                    <a href="{% url 'dashboard:staff_dashboard' %}?status=ON_BREAK{% if search_query %}&q={{ search_query }}{% endif %}" class="btn btn-xs py-1 px-2 {% if selected_status == 'ON_BREAK' %}btn-warning text-dark{% else %}btn-outline-warning text-dark{% endif %}" style="font-size: 0.8rem;">
+                        On Break ({{ break_count }})
+                    </a>
+                    <a href="{% url 'dashboard:staff_dashboard' %}?status=OFFLINE{% if search_query %}&q={{ search_query }}{% endif %}" class="btn btn-xs py-1 px-2 {% if selected_status == 'OFFLINE' %}btn-danger text-white{% else %}btn-outline-danger{% endif %}" style="font-size: 0.8rem;">
+                        Offline ({{ offline_count }})
+                    </a>
+                    <a href="{% url 'dashboard:staff_dashboard' %}?status=ON_LEAVE{% if search_query %}&q={{ search_query }}{% endif %}" class="btn btn-xs py-1 px-2 {% if selected_status == 'ON_LEAVE' %}btn-danger text-white{% else %}btn-outline-danger{% endif %}" style="font-size: 0.8rem;">
+                        On Leave ({{ leave_count }})
+                    </a>
+                </div>
+            </div>
+            <div class="spa-card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-spa mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Therapist</th>
+                                <th>Therapist Code</th>
+                                <th>Specialization</th>
+                                <th>Working Hours</th>
+                                <th>Status</th>
+                                <th>Last Status Update</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if therapists_roster %}
+                                {% for t in therapists_roster %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ t.full_name }}</div>
+                                        <small class="text-muted">{{ t.phone|default:"No phone listed" }}</small>
+                                    </td>
+                                    <td>
+                                        <code class="text-dark fw-bold">{{ t.therapist_code }}</code>
+                                    </td>
+                                    <td>
+                                        <span class="text-secondary small">{{ t.specialization|default:"General Spa & Wellness" }}</span>
+                                    </td>
+                                    <td class="text-nowrap small text-muted">
+                                        <i class="bi bi-clock me-1"></i>{{ t.shift_start_time|time:"H:i" }} – {{ t.shift_end_time|time:"H:i" }}
+                                    </td>
+                                    <td>
+                                        {% if t.status == 'AVAILABLE' %}
+                                            <span class="badge badge-success-spa bg-success">Available</span>
+                                        {% elif t.status == 'ON_BREAK' %}
+                                            <span class="badge badge-warning-spa bg-warning text-dark">Taking a Break</span>
+                                        {% elif t.status == 'OFFLINE' %}
+                                            <span class="badge badge-danger-spa bg-danger">Offline</span>
+                                        {% elif t.status == 'ON_LEAVE' %}
+                                            <span class="badge badge-danger-spa bg-danger">On Leave</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ t.get_status_display }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-nowrap small text-muted">
+                                        {{ t.status_updated_at|date:"d M Y, H:i" }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-muted small">
+                                        No therapists found for this filter.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('appointmentSearchInput');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            const query = this.value.toLowerCase().trim();
+            const rows = document.querySelectorAll('#appointmentQueueTable tbody tr.appointment-row');
+            rows.forEach(function(row) {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

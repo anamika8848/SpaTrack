@@ -1,0 +1,102 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Spa Packages – SpaTrack{% endblock %}
+{% block page_title %}Curated Spa Packages{% endblock %}
+{% block page_subtitle %}Multi-service combination rituals and comprehensive wellness packages{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <span class="badge badge-gold">{{ packages.count }} Ritual Packages</span>
+    </div>
+    {% if is_admin %}
+    <div>
+        <a href="{% url 'catalog:package_create' %}" class="btn btn-primary-spa btn-sm d-inline-flex align-items-center gap-1">
+            <i class="bi bi-plus-lg"></i> Create New Package
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    {% if packages %}
+        {% for package in packages %}
+        <div class="col-lg-6">
+            <div class="spa-card h-100 d-flex flex-column position-relative overflow-hidden">
+                {% if not package.is_active %}
+                    <div class="position-absolute top-0 end-0 bg-danger text-white px-3 py-1 small fw-bold" style="border-bottom-left-radius: 8px; font-size: 0.75rem; z-index: 2;">
+                        Inactive
+                    </div>
+                {% endif %}
+
+                <div class="p-4 flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <span class="badge badge-gold mb-1">{{ package.package_code }}</span>
+                            <h3 class="h5 brand-font mb-1">{{ package.name }}</h3>
+                        </div>
+                        <span class="small fw-semibold text-muted">
+                            <i class="bi bi-clock me-1" style="color: var(--spatrack-gold-beige);"></i> {{ package.total_duration_minutes }} mins
+                        </span>
+                    </div>
+
+                    <p class="text-muted small mb-3">{{ package.description }}</p>
+
+                    <!-- Included Services List -->
+                    <div class="p-3 rounded mb-3" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                        <div class="fw-bold small mb-2" style="color: var(--spatrack-primary-brown);">
+                            <i class="bi bi-check2-circle me-1" style="color: var(--spatrack-gold-beige);"></i> Included Treatment Services ({{ package.services.count }}):
+                        </div>
+                        <ul class="list-unstyled mb-0 small">
+                            {% for srv in package.services.all %}
+                            <li class="d-flex justify-content-between py-1 border-bottom" style="border-color: rgba(197, 166, 138, 0.4) !important;">
+                                <span><i class="bi bi-flower1 me-2" style="color: var(--spatrack-gold-beige);"></i>{{ srv.name }}</span>
+                                <span class="text-muted">{{ srv.duration_minutes }}m (₹{{ srv.offer_price|floatformat:0 }})</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <!-- Pricing & Savings -->
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-muted">Package Offer Price</div>
+                            <span class="fs-4 fw-bold" style="color: var(--spatrack-primary-brown);">₹{{ package.package_price|floatformat:2 }}</span>
+                            {% if package.package_discount > 0 %}
+                                <span class="text-muted text-decoration-line-through small ms-1">₹{{ package.original_price_sum|floatformat:2 }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="text-end">
+                            {% if package.package_discount > 0 %}
+                                <span class="badge badge-success-spa d-block mb-1">Save ₹{{ package.package_discount|floatformat:0 }}</span>
+                            {% endif %}
+                            <small class="text-muted"><i class="bi bi-calendar2-check me-1"></i>Valid {{ package.validity_days }} days</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Actions Footer -->
+                {% if is_admin %}
+                <div class="p-3 border-top d-flex justify-content-end gap-2" style="border-color: var(--spatrack-light-brown) !important; background-color: rgba(242, 232, 218, 0.4);">
+                    <a href="{% url 'catalog:package_edit' package.pk %}" class="btn btn-outline-spa btn-sm">
+                        <i class="bi bi-pencil me-1"></i> Edit
+                    </a>
+                    <a href="{% url 'catalog:package_toggle' package.pk %}" class="btn btn-outline-spa btn-sm" onclick="return confirm('Toggle package status?');">
+                        <i class="bi bi-power"></i>
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12 text-center py-5">
+            <div class="rounded-circle d-inline-flex p-3 mb-3" style="background-color: var(--spatrack-warm-cream); color: var(--spatrack-gold-beige);">
+                <i class="bi bi-gift fs-1"></i>
+            </div>
+            <h4 class="h5 brand-font mb-2">No Packages Configured</h4>
+            <p class="text-muted small">Create bundled treatment combinations for your spa guests.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

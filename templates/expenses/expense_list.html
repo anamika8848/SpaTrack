@@ -1,0 +1,155 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Operating Expenses – SpaTrack{% endblock %}
+{% block page_title %}Operating Expenses &amp; Overhead{% endblock %}
+{% block page_subtitle %}Manage rent, salaries, utilities, marketing, maintenance, and operating overheads{% endblock %}
+
+{% block content %}
+<!-- Metric Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-label">Total Expenses Logged</div>
+                    <div class="stat-value">{{ total_count }}</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-wallet2"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-label">Total Overhead Value</div>
+                    <div class="stat-value">₹{{ total_amount|floatformat:2 }}</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-label">Expenses This Month</div>
+                    <div class="stat-value" style="color: var(--spatrack-medium-brown);">₹{{ monthly_amount|floatformat:2 }}</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-calendar-event"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Toolbar -->
+<div class="spa-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Search Title / Payee / Ref</label>
+            <div class="input-group input-group-sm">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" name="q" value="{{ filter_q }}" class="form-control" placeholder="Search...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Category</label>
+            <select name="category" class="form-select form-select-sm">
+                <option value="">All Categories</option>
+                {% for code, label in categories %}
+                    <option value="{{ code }}" {% if filter_category == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Payment Method</label>
+            <select name="payment_method" class="form-select form-select-sm">
+                <option value="">All Methods</option>
+                {% for code, label in payment_methods %}
+                    <option value="{{ code }}" {% if filter_method == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">From Date</label>
+            <input type="date" name="start_date" value="{{ filter_start }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary-spa btn-sm px-3 flex-grow-1">
+                <i class="bi bi-funnel"></i> Filter
+            </button>
+            <a href="{% url 'expenses:list' %}" class="btn btn-outline-spa btn-sm" title="Clear Filters">
+                <i class="bi bi-x-circle"></i>
+            </a>
+            <a href="{% url 'expenses:create' %}" class="btn btn-gold-spa btn-sm px-3 text-nowrap">
+                <i class="bi bi-plus-circle-fill"></i> New Expense
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Expenses Table -->
+<div class="spa-card p-0">
+    <div class="table-responsive">
+        <table class="table table-spa mb-0">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Date</th>
+                    <th>Title &amp; Payee</th>
+                    <th>Category</th>
+                    <th>Payment Method</th>
+                    <th>Amount</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if expenses %}
+                    {% for exp in expenses %}
+                    <tr>
+                        <td class="fw-bold">
+                            <a href="{% url 'expenses:detail' exp.pk %}" style="color: var(--spatrack-primary-brown);">{{ exp.expense_code }}</a>
+                        </td>
+                        <td class="text-muted small">{{ exp.expense_date|date:"d M Y" }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ exp.title }}</div>
+                            {% if exp.vendor_or_payee %}
+                                <small class="text-muted"><i class="bi bi-person me-1"></i>{{ exp.vendor_or_payee }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge badge-gold" style="font-size: 0.72rem;">{{ exp.get_category_display }}</span>
+                        </td>
+                        <td>
+                            <span class="small text-muted">{{ exp.get_payment_method_display }}</span>
+                            {% if exp.reference_number %}
+                                <small class="text-muted d-block">Ref: {{ exp.reference_number }}</small>
+                            {% endif %}
+                        </td>
+                        <td class="fw-bold fs-6" style="color: var(--spatrack-primary-brown);">
+                            ₹{{ exp.amount|floatformat:2 }}
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'expenses:detail' exp.pk %}" class="btn btn-outline-spa" title="View"><i class="bi bi-eye"></i></a>
+                                <a href="{% url 'expenses:edit' exp.pk %}" class="btn btn-outline-spa" title="Edit"><i class="bi bi-pencil"></i></a>
+                                {% if user.is_superuser or user.profile.is_admin %}
+                                <a href="{% url 'expenses:delete' exp.pk %}" class="btn btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-wallet2 fs-1 d-block mb-2" style="color: var(--spatrack-light-brown);"></i>
+                            No expense records found matching the specified filters.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Apply for Leave – SpaTrack{% endblock %}
+{% block page_title %}Leave Application{% endblock %}
+{% block page_subtitle %}Submit a scheduled time-off request for administrator review and approval{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="spa-card shadow-sm">
+            <div class="spa-card-header d-flex justify-content-between align-items-center">
+                <h3 class="h6 mb-0 brand-font">
+                    <i class="bi bi-calendar-plus me-2" style="color: var(--spatrack-gold-beige);"></i> Practitioner Leave Application
+                </h3>
+                <a href="{% url 'therapists:dashboard' %}" class="btn btn-outline-spa btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+                </a>
+            </div>
+            <div class="spa-card-body p-4">
+                <div class="p-3 mb-4 rounded" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <i class="bi bi-info-circle-fill" style="color: var(--spatrack-primary-brown);"></i>
+                        <strong style="color: var(--spatrack-primary-brown);">Important Scheduling Notice:</strong>
+                    </div>
+                    <small class="text-muted d-block">
+                        Submitted applications receive <strong>Pending</strong> status until approved by an administrator. Once approved, you will automatically be marked <strong>On Leave</strong> during your leave period and blocked from new appointments. Existing confirmed bookings are preserved for administrative review.
+                    </small>
+                </div>
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger py-2 small mb-3">
+                            {% for err in form.non_field_errors %}
+                                <div><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ err }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Leave Start Date <span class="text-danger">*</span></label>
+                            {{ form.start_date }}
+                            {% if form.start_date.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.start_date.errors.0 }}
+                                </div>
+                            {% else %}
+                                <small class="text-muted">First day away from duty</small>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Leave End Date <span class="text-danger">*</span></label>
+                            {{ form.end_date }}
+                            {% if form.end_date.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.end_date.errors.0 }}
+                                </div>
+                            {% else %}
+                                <small class="text-muted">Last day of scheduled leave</small>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Leave Type <span class="text-danger">*</span></label>
+                            {{ form.leave_type }}
+                            {% if form.leave_type.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.leave_type.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Reason for Leave <span class="text-danger">*</span></label>
+                            {{ form.reason }}
+                            {% if form.reason.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.reason.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Additional Notes (Optional)</label>
+                            {{ form.additional_notes }}
+                            {% if form.additional_notes.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.additional_notes.errors.0 }}
+                                </div>
+                            {% else %}
+                                <small class="text-muted">Add handover information or emergency contact notes for reception.</small>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                        <a href="{% url 'therapists:dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary-spa d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-send-check"></i> Submit Application for Approval
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

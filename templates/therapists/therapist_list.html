@@ -1,0 +1,109 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Therapist Registry – SpaTrack{% endblock %}
+{% block page_title %}Practitioners & Therapists{% endblock %}
+{% block page_subtitle %}Manage qualified spa therapists, shifts, working hours and treatment specializations{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <span class="badge badge-gold">{{ total_count }} Therapists on Roster</span>
+    </div>
+    {% if user.profile.is_admin %}
+    <div class="d-flex gap-2">
+        <a href="{% url 'therapists:create' %}" class="btn btn-primary-spa d-inline-flex align-items-center gap-2">
+            <i class="bi bi-person-plus"></i> Register New Therapist
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Therapist Grid / Cards -->
+<div class="row g-4">
+    {% if therapists %}
+        {% for therapist in therapists %}
+        <div class="col-md-6 col-xl-4">
+            <div class="spa-card h-100 d-flex flex-column">
+                <div class="p-4 flex-grow-1">
+                    <div class="d-flex align-items-start gap-3 mb-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 55px; height: 55px; background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige); font-size: 1.4rem; font-weight: 700; flex-shrink: 0;">
+                            {{ therapist.full_name|slice:":1"|upper }}
+                        </div>
+                        <div class="overflow-hidden">
+                            <span class="badge badge-gold mb-1">{{ therapist.therapist_code }}</span>
+                            <h3 class="h6 brand-font mb-0 text-truncate">
+                                <a href="{% url 'therapists:detail' therapist.pk %}" class="text-decoration-none">
+                                    {{ therapist.full_name }}
+                                </a>
+                            </h3>
+                            <small class="text-muted d-block text-truncate">{{ therapist.specialization }}</small>
+                        </div>
+                    </div>
+
+                    <!-- Details Box -->
+                    <div class="p-3 rounded mb-3 small" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                        <div class="mb-1 d-flex justify-content-between">
+                            <span class="text-muted"><i class="bi bi-telephone me-1"></i>Contact:</span>
+                            <span class="fw-semibold">{{ therapist.phone|default:"–" }}</span>
+                        </div>
+                        <div class="mb-1 d-flex justify-content-between">
+                            <span class="text-muted"><i class="bi bi-award me-1"></i>Experience:</span>
+                            <span class="fw-semibold">{{ therapist.experience_years }} years</span>
+                        </div>
+                        <div class="mb-1 d-flex justify-content-between">
+                            <span class="text-muted"><i class="bi bi-clock me-1"></i>Hours:</span>
+                            <span class="fw-semibold">{{ therapist.shift_start_time|time:"H:i" }} – {{ therapist.shift_end_time|time:"H:i" }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted"><i class="bi bi-shield-check me-1"></i>Qualified:</span>
+                            <span class="badge badge-spa">{{ therapist.qualified_services.count }} Services</span>
+                        </div>
+                    </div>
+
+                    <!-- Status Indicator -->
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="small text-muted">Working: {{ therapist.working_days|truncatechars:18 }}</span>
+                        {% if therapist.status == 'AVAILABLE' %}
+                            <span class="badge badge-success-spa">Available</span>
+                        {% elif therapist.status == 'ON_BREAK' %}
+                            <span class="badge badge-warning-spa">Taking a Break</span>
+                        {% elif therapist.status == 'ON_LEAVE' %}
+                            <span class="badge badge-danger-spa">On Leave</span>
+                        {% elif therapist.status == 'OFFLINE' %}
+                            <span class="badge badge-danger-spa">Offline</span>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ therapist.get_status_display }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Footer with Actions -->
+                <div class="p-3 border-top d-flex justify-content-between align-items-center" style="border-color: var(--spatrack-light-brown) !important; background-color: rgba(242, 232, 218, 0.4);">
+                    <a href="{% url 'therapists:detail' therapist.pk %}" class="btn btn-outline-spa btn-sm">
+                        <i class="bi bi-person-lines-fill me-1"></i> Profile & Skills
+                    </a>
+                    {% if user.profile.is_admin %}
+                    <div class="btn-group btn-group-sm">
+                        <a href="{% url 'therapists:edit' therapist.pk %}" class="btn btn-outline-spa" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <a href="{% url 'therapists:toggle' therapist.pk %}" class="btn btn-outline-spa" title="Toggle Status" onclick="return confirm('Toggle status for this therapist?');">
+                            <i class="bi bi-power"></i>
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12 text-center py-5">
+            <div class="rounded-circle d-inline-flex p-3 mb-3" style="background-color: var(--spatrack-warm-cream); color: var(--spatrack-gold-beige);">
+                <i class="bi bi-person-badge fs-1"></i>
+            </div>
+            <h4 class="h5 brand-font mb-2">No Therapists Registered</h4>
+            <p class="text-muted small">Register your certified therapists to enable automated and manual appointment scheduling.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

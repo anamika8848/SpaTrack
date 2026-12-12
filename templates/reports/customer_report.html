@@ -1,0 +1,64 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Customer Analytics – SpaTrack{% endblock %}
+{% block page_title %}Customer Spending &amp; Frequency Analytics{% endblock %}
+{% block page_subtitle %}Period: {{ start_date|date:"d M Y" }} to {{ end_date|date:"d M Y" }} | Top Spenders &amp; Frequent Visitors{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="{% url 'reports:overview' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Reports
+    </a>
+    <a href="?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&export=csv" class="btn btn-primary-spa btn-sm">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Customers to CSV
+    </a>
+</div>
+
+<div class="spa-card p-0">
+    <div class="table-responsive">
+        <table class="table table-spa mb-0">
+            <thead>
+                <tr>
+                    <th>Customer Code</th>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Gender</th>
+                    <th>Bookings in Period</th>
+                    <th>Last Visit</th>
+                    <th class="text-end">Period Spend</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if customers %}
+                    {% for c in customers %}
+                    <tr>
+                        <td class="fw-bold"><a href="{% url 'customers:detail' c.pk %}" style="color: var(--spatrack-primary-brown);">{{ c.customer_code }}</a></td>
+                        <td>
+                            <div class="fw-semibold">{{ c.full_name }}</div>
+                            <small class="text-muted">{{ c.email|default:"–" }}</small>
+                        </td>
+                        <td>{{ c.phone }}</td>
+                        <td><span class="badge badge-gold" style="font-size: 0.7rem;">{{ c.get_gender_display }}</span></td>
+                        <td class="fw-bold">{{ c.total_bookings }}</td>
+                        <td class="text-muted small">
+                            {% if c.last_booking_date %}
+                                {{ c.last_booking_date|date:"d M Y" }}
+                            {% else %}
+                                –
+                            {% endif %}
+                        </td>
+                        <td class="text-end fw-bold" style="color: var(--spatrack-primary-brown);">
+                            ₹{{ c.period_spend|default:0|floatformat:2 }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">No client records found.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

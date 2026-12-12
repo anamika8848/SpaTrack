@@ -1,0 +1,273 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Tax Invoice #{{ invoice.invoice_number }} – SpaTrack{% endblock %}
+{% block page_title %}Tax Invoice Details{% endblock %}
+{% block page_subtitle %}Invoice Reference: {{ invoice.invoice_number }} | Guest: {{ invoice.customer_name }}{% endblock %}
+
+{% block dashboard_content %}
+<!-- Action Buttons Toolbar (Hidden when printing) -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
+    <div class="d-flex align-items-center gap-2">
+        <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-spa btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Invoices Ledger
+        </a>
+        <span class="badge badge-gold fs-6">{{ invoice.invoice_number }}</span>
+        {% if invoice.payment_status == 'PAID' %}
+            <span class="badge badge-success-spa fs-6">Paid in Full</span>
+        {% elif invoice.payment_status == 'PARTIAL' %}
+            <span class="badge badge-warning-spa fs-6">Partially Paid</span>
+        {% else %}
+            <span class="badge badge-danger-spa fs-6">Payment Pending</span>
+        {% endif %}
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        {% if invoice.balance_amount > 0 and user.profile.is_admin or user.profile.is_staff_member %}
+            <button type="button" class="btn btn-gold-spa btn-sm d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#recordPaymentModal">
+                <i class="bi bi-credit-card me-1"></i> Record Payment (₹{{ invoice.balance_amount|floatformat:2 }})
+            </button>
+        {% endif %}
+
+        <!-- Print A4 -->
+        <button type="button" class="btn btn-primary-spa btn-sm d-inline-flex align-items-center gap-1" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i> Print A4 Invoice
+        </button>
+
+        <!-- Thermal Receipt -->
+        <a href="{% url 'billing:invoice_thermal' invoice.pk %}" class="btn btn-secondary-spa btn-sm d-inline-flex align-items-center gap-1" target="_blank">
+            <i class="bi bi-receipt me-1"></i> 80mm Thermal Receipt
+        </a>
+
+        <!-- Download PDF -->
+        <a href="{% url 'billing:invoice_pdf' invoice.pk %}" class="btn btn-outline-spa btn-sm d-inline-flex align-items-center gap-1">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+        </a>
+    </div>
+</div>
+
+<!-- A4 Printable Sheet Container -->
+<div class="invoice-a4-sheet mx-auto p-4 p-md-5" style="max-width: 900px; background-color: #FFFFFF; border: 1px solid var(--spatrack-light-brown); border-radius: var(--spa-radius-md); box-shadow: var(--spa-shadow-md); color: var(--spatrack-primary-brown);">
+    <!-- Invoice Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start border-bottom pb-4 mb-4" style="border-color: var(--spatrack-gold-beige) !important; border-width: 2px !important;">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-flower1 fs-2" style="color: var(--spatrack-gold-beige);"></i>
+                <h1 class="h3 brand-font mb-0" style="color: var(--spatrack-primary-brown);">{{ invoice.spa_name }}</h1>
+            </div>
+            <p class="small text-muted mb-0" style="max-width: 420px; line-height: 1.4;">
+                {{ invoice.spa_address }}<br>
+                Phone: {{ invoice.spa_phone }} | Email: {{ invoice.spa_email }}<br>
+                <strong>GSTIN: {{ invoice.spa_gstin }}</strong>
+            </p>
+        </div>
+
+        <div class="text-sm-end mt-3 mt-sm-0">
+            <span class="badge badge-gold fs-6 mb-2">ORIGINAL TAX INVOICE</span>
+            <h2 class="h4 brand-font mb-1" style="color: var(--spatrack-primary-brown);">{{ invoice.invoice_number }}</h2>
+            <div class="small text-muted"><strong>Invoice Date:</strong> {{ invoice.invoice_date|date:"d-M-Y" }}</div>
+            {% if invoice.appointment %}
+                <div class="small text-muted"><strong>Booking Ref:</strong> #{{ invoice.appointment.booking_reference }}</div>
+                <div class="small text-muted"><strong>Treatment Date:</strong> {{ invoice.appointment.appointment_date|date:"d-M-Y" }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Client Billed To -->
+    <div class="p-3 rounded mb-4" style="background-color: var(--spatrack-soft-cream); border: 1px solid var(--spatrack-light-brown);">
+        <div class="row g-2">
+            <div class="col-sm-6">
+                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.75rem;">Billed To (Client)</small>
+                <div class="fw-bold fs-6">{{ invoice.customer_name }}</div>
+                <div class="small text-muted"><i class="bi bi-telephone me-1"></i>{{ invoice.customer_phone }}</div>
+                <div class="small text-muted"><i class="bi bi-envelope me-1"></i>{{ invoice.customer_email|default:"Not specified" }}</div>
+            </div>
+            <div class="col-sm-6 text-sm-end">
+                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.75rem;">Settlement Status</small>
+                {% if invoice.payment_status == 'PAID' %}
+                    <span class="badge badge-success-spa">PAID IN FULL</span>
+                {% elif invoice.payment_status == 'PARTIAL' %}
+                    <span class="badge badge-warning-spa">PARTIAL PAYMENT</span>
+                {% else %}
+                    <span class="badge badge-danger-spa">PAYMENT PENDING</span>
+                {% endif %}
+                <div class="small text-muted mt-1">Generated by: {{ invoice.created_by.get_full_name|default:invoice.created_by.username|default:"Front Desk" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Treatment Services Table -->
+    <div class="table-responsive mb-4">
+        <table class="table table-spa mb-0">
+            <thead>
+                <tr>
+                    <th>Treatment Service</th>
+                    <th>Practitioner</th>
+                    <th>Duration</th>
+                    <th>MRP (₹)</th>
+                    <th>Discount</th>
+                    <th>Taxable</th>
+                    <th class="text-end">Total (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ item.service_name }}</div>
+                    </td>
+                    <td><span class="badge badge-spa">{{ item.therapist_name }}</span></td>
+                    <td>{{ item.duration_minutes }}m</td>
+                    <td>₹{{ item.original_price|floatformat:2 }}</td>
+                    <td>₹{{ item.discount|floatformat:2 }}</td>
+                    <td>₹{{ item.taxable_price|floatformat:2 }}</td>
+                    <td class="text-end fw-bold">₹{{ item.final_price|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Summary & GST Breakdown Box -->
+    <div class="row justify-content-end mb-4">
+        <div class="col-md-6 col-lg-5">
+            <div class="p-3 rounded" style="background-color: var(--spatrack-soft-cream); border: 1px solid var(--spatrack-light-brown);">
+                <div class="d-flex justify-content-between mb-1 small">
+                    <span class="text-muted">Subtotal (Gross MRP):</span>
+                    <span>₹{{ invoice.subtotal|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1 small">
+                    <span class="text-muted">Discounts / Offers:</span>
+                    <span class="text-success">-₹{{ invoice.discount|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1 small">
+                    <span class="text-muted">Taxable Value:</span>
+                    <span class="fw-semibold">₹{{ invoice.taxable_amount|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1 small">
+                    <span class="text-muted">Central GST (CGST {{ invoice.cgst_percentage }}%):</span>
+                    <span>₹{{ invoice.cgst_amount|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">State GST (SGST {{ invoice.sgst_percentage }}%):</span>
+                    <span>₹{{ invoice.sgst_amount|floatformat:2 }}</span>
+                </div>
+                <hr style="border-color: var(--spatrack-light-brown); margin: 0.5rem 0;">
+                <div class="d-flex justify-content-between fs-5 fw-bold mb-2" style="color: var(--spatrack-primary-brown);">
+                    <span>Grand Total:</span>
+                    <span>₹{{ invoice.grand_total|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1 small">
+                    <span class="text-muted">Amount Settled:</span>
+                    <span class="text-success fw-bold">₹{{ invoice.paid_amount|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between small">
+                    <span class="text-muted">Balance Due:</span>
+                    <span class="{% if invoice.balance_amount > 0 %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                        ₹{{ invoice.balance_amount|floatformat:2 }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Records Log -->
+    {% if payments %}
+    <div class="mb-4">
+        <h3 class="h6 brand-font mb-2" style="color: var(--spatrack-primary-brown);">
+            <i class="bi bi-check2-circle me-1" style="color: var(--spatrack-gold-beige);"></i> Payment Settlement Records
+        </h3>
+        <div class="table-responsive">
+            <table class="table table-sm small mb-0" style="border: 1px solid var(--spatrack-light-brown);">
+                <thead style="background-color: var(--spatrack-soft-cream);">
+                    <tr>
+                        <th>Receipt #</th>
+                        <th>Date & Time</th>
+                        <th>Mode</th>
+                        <th>Reference</th>
+                        <th class="text-end">Amount Paid</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in payments %}
+                    <tr>
+                        <td class="fw-bold">{{ p.receipt_number }}</td>
+                        <td>{{ p.payment_date|date:"d-M-Y H:i" }}</td>
+                        <td><span class="badge badge-gold">{{ p.get_payment_method_display }}</span></td>
+                        <td>{{ p.transaction_reference|default:"–" }}</td>
+                        <td class="text-end fw-bold text-success">₹{{ p.amount|floatformat:2 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Invoice Footer & Terms -->
+    <div class="border-top pt-3 small text-muted" style="border-color: var(--spatrack-light-brown) !important;">
+        <div class="row">
+            <div class="col-sm-8">
+                <div class="fw-bold mb-1" style="color: var(--spatrack-primary-brown);">Terms & Conditions:</div>
+                <p class="mb-2" style="font-size: 0.8rem; line-height: 1.4;">
+                    {{ invoice.terms_and_conditions|linebreaksbr }}
+                </p>
+                <div class="fst-italic" style="color: var(--spatrack-medium-brown);">
+                    {{ invoice.thank_you_message }}
+                </div>
+            </div>
+            <div class="col-sm-4 text-sm-end mt-4 mt-sm-0 d-flex flex-column justify-content-end">
+                <div class="border-top pt-2" style="border-color: var(--spatrack-primary-brown) !important; width: 150px; margin-left: auto;">
+                    <div class="text-center fw-bold" style="color: var(--spatrack-primary-brown);">Authorized Signatory</div>
+                    <div class="text-center small">{{ invoice.spa_name }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Record Payment -->
+<div class="modal fade" id="recordPaymentModal" tabindex="-1" aria-labelledby="recordPaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="background-color: var(--spatrack-soft-cream); border: 1px solid var(--spatrack-light-brown);">
+            <div class="modal-header" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-warm-cream);">
+                <h5 class="modal-title h6 brand-font text-white" id="recordPaymentModalLabel">
+                    <i class="bi bi-credit-card me-2" style="color: var(--spatrack-gold-beige);"></i> Record Payment Settlement
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'billing:record_payment' invoice.pk %}">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="alert alert-info py-2 small mb-3">
+                        <strong>Invoice Balance Due:</strong> ₹{{ invoice.balance_amount|floatformat:2 }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Payment Amount (₹) <span class="text-danger">*</span></label>
+                        {{ payment_form.amount }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Payment Mode <span class="text-danger">*</span></label>
+                        {{ payment_form.payment_method }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Transaction Reference / UTR</label>
+                        {{ payment_form.transaction_reference }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Payment Notes</label>
+                        {{ payment_form.notes }}
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-color: var(--spatrack-light-brown);">
+                    <button type="button" class="btn btn-outline-spa btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-spa btn-sm">Save & Issue Receipt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

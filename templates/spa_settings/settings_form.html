@@ -1,0 +1,144 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Spa Business Settings – SpaTrack{% endblock %}
+{% block page_title %}Business Settings &amp; Configuration{% endblock %}
+{% block page_subtitle %}Manage global spa identity, tax profiles, operating hours, and operational policies{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+
+            <div class="spa-card p-4 mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom" style="border-color: var(--spatrack-light-brown) !important;">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="stat-icon" style="background-color: var(--spatrack-primary-brown); color: var(--spatrack-gold-beige);">
+                            <i class="bi bi-gear-fill"></i>
+                        </div>
+                        <div>
+                            <h3 class="h5 brand-font mb-0" style="color: var(--spatrack-primary-brown);">Global Spa Configuration</h3>
+                            <small class="text-muted">Changes apply immediately across landing page, booking console, and invoice receipts</small>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary-spa px-4 py-2 d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-check2-circle"></i> Save Settings
+                    </button>
+                </div>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small mb-4">
+                        {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Section 1: Brand & Contact Identity -->
+                <h4 class="h6 text-uppercase fw-bold mb-3" style="color: var(--spatrack-gold-beige); letter-spacing: 0.05em;">
+                    <i class="bi bi-shop me-1"></i> Brand &amp; Contact Details
+                </h4>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Spa Brand Name <span class="text-danger">*</span></label>
+                        {{ form.spa_name }}
+                        {% if form.spa_name.errors %}<div class="text-danger small mt-1">{{ form.spa_name.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Tagline / Mission Headline</label>
+                        {{ form.tagline }}
+                        {% if form.tagline.errors %}<div class="text-danger small mt-1">{{ form.tagline.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Concierge Phone <span class="text-danger">*</span></label>
+                        {{ form.phone }}
+                        {% if form.phone.errors %}<div class="text-danger small mt-1">{{ form.phone.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Official Email <span class="text-danger">*</span></label>
+                        {{ form.email }}
+                        {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Physical Address <span class="text-danger">*</span></label>
+                        {{ form.address }}
+                        {% if form.address.errors %}<div class="text-danger small mt-1">{{ form.address.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Brand Logo</label>
+                        {{ form.logo }}
+                        {% if form.logo.errors %}<div class="text-danger small mt-1">{{ form.logo.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">GSTIN / Tax Identification Number</label>
+                        {{ form.gstin }}
+                        {% if form.gstin.errors %}<div class="text-danger small mt-1">{{ form.gstin.errors.0 }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <!-- Section 2: Operating Hours & Scheduling -->
+                <h4 class="h6 text-uppercase fw-bold mb-3 pt-3 border-top" style="color: var(--spatrack-gold-beige); letter-spacing: 0.05em; border-color: var(--spatrack-light-brown) !important;">
+                    <i class="bi bi-clock-history me-1"></i> Operating Schedule &amp; Slots
+                </h4>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Public Business Hours Display</label>
+                        {{ form.opening_hours }}
+                        <small class="text-muted">Displayed on landing page, emails and receipts</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Slot Interval (Minutes)</label>
+                        {{ form.appointment_interval_minutes }}
+                        <small class="text-muted">Scheduling grid granularity (e.g. 15, 30)</small>
+                    </div>
+                </div>
+
+                <!-- Section 3: Invoicing & Currency -->
+                <h4 class="h6 text-uppercase fw-bold mb-3 pt-3 border-top" style="color: var(--spatrack-gold-beige); letter-spacing: 0.05em; border-color: var(--spatrack-light-brown) !important;">
+                    <i class="bi bi-receipt me-1"></i> Billing, Currency &amp; Taxation
+                </h4>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Currency Symbol</label>
+                        {{ form.currency_symbol }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Default GST / Tax Rate (%)</label>
+                        {{ form.default_tax_rate }}
+                        <small class="text-muted">Applied when services don't have custom tax</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Invoice Number Prefix</label>
+                        {{ form.invoice_prefix }}
+                        <small class="text-muted">e.g. INV produces INV-2026-0001</small>
+                    </div>
+                </div>
+
+                <!-- Section 4: Cancellation Policy -->
+                <h4 class="h6 text-uppercase fw-bold mb-3 pt-3 border-top" style="color: var(--spatrack-gold-beige); letter-spacing: 0.05em; border-color: var(--spatrack-light-brown) !important;">
+                    <i class="bi bi-shield-x me-1"></i> Cancellation Rules
+                </h4>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Cancellation Notice Window (Hours)</label>
+                        {{ form.cancellation_notice_hours }}
+                        <small class="text-muted">Clients cannot cancel within this timeframe before appointment</small>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-center pt-3">
+                        <div class="form-check form-switch mt-2">
+                            {{ form.allow_customer_cancellation }}
+                            <label class="form-check-label fw-semibold" for="{{ form.allow_customer_cancellation.id_for_label }}">
+                                Allow Customers to Cancel Online Bookings
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-4 border-top text-end" style="border-color: var(--spatrack-light-brown) !important;">
+                    <button type="submit" class="btn btn-primary-spa px-5 py-2">
+                        <i class="bi bi-save me-1"></i> Save All Changes
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

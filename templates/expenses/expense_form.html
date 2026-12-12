@@ -1,0 +1,86 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}{{ title }} – SpaTrack{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_subtitle %}Record spa operating expenses, maintenance vouchers, and overhead bills{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            <div class="spa-card p-4">
+                <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom" style="border-color: var(--spatrack-light-brown) !important;">
+                    <h3 class="h5 brand-font mb-0" style="color: var(--spatrack-primary-brown);">{{ title }}</h3>
+                    <a href="{% url 'expenses:list' %}" class="btn btn-outline-spa btn-sm">
+                        <i class="bi bi-arrow-left me-1"></i> Back to Expenses
+                    </a>
+                </div>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small mb-3">
+                        {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Expense Title / Description <span class="text-danger">*</span></label>
+                        {{ form.title }}
+                        {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Expense Category <span class="text-danger">*</span></label>
+                        {{ form.category }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Amount (₹) <span class="text-danger">*</span></label>
+                        {{ form.amount }}
+                        {% if form.amount.errors %}<div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Expense Date <span class="text-danger">*</span></label>
+                        {{ form.expense_date }}
+                        {% if form.expense_date.errors %}<div class="text-danger small mt-1">{{ form.expense_date.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Payment Method <span class="text-danger">*</span></label>
+                        {{ form.payment_method }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Vendor / Payee Name</label>
+                        {{ form.vendor_or_payee }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Voucher / Transaction Reference</label>
+                        {{ form.reference_number }}
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Attach Receipt / Voucher Bill</label>
+                        {{ form.receipt_file }}
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Additional Notes</label>
+                        {{ form.notes }}
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2" style="border-color: var(--spatrack-light-brown) !important;">
+                    <a href="{% url 'expenses:list' %}" class="btn btn-outline-spa px-4">Cancel</a>
+                    <button type="submit" class="btn btn-primary-spa px-4">
+                        <i class="bi bi-save me-1"></i> Save Expense
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Service Categories – SpaTrack{% endblock %}
+{% block page_title %}Service Categories{% endblock %}
+{% block page_subtitle %}Organize spa treatments into therapeutic categories{% endblock %}
+
+{% block dashboard_content %}
+<div class="row g-4">
+    <!-- Add Category Form -->
+    <div class="col-lg-5">
+        <div class="spa-card">
+            <div class="spa-card-header">
+                <h3 class="h6 mb-0 brand-font">
+                    <i class="bi bi-folder-plus me-2" style="color: var(--spatrack-gold-beige);"></i> Add Category
+                </h3>
+            </div>
+            <div class="spa-card-body p-4">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label">Category Name <span class="text-danger">*</span></label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                            <div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Icon Class (Bootstrap Icons)</label>
+                        {{ form.icon }}
+                        <small class="text-muted d-block mt-1">E.g., bi-flower1, bi-heart-pulse, bi-stars</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            {{ form.is_active }}
+                            <label class="form-check-label fw-semibold" for="{{ form.is_active.id_for_label }}">Active</label>
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary-spa">
+                            <i class="bi bi-plus-lg me-1"></i> Save Category
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Table -->
+    <div class="col-lg-7">
+        <div class="spa-card">
+            <div class="spa-card-header d-flex justify-content-between align-items-center">
+                <h3 class="h6 mb-0 brand-font">
+                    <i class="bi bi-tags me-2" style="color: var(--spatrack-gold-beige);"></i> Existing Categories
+                </h3>
+                <a href="{% url 'catalog:service_list' %}" class="btn btn-outline-spa btn-sm">Back to Services</a>
+            </div>
+            <div class="spa-card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-spa mb-0">
+                        <thead>
+                            <tr>
+                                <th>Category Name</th>
+                                <th>Description</th>
+                                <th>Services</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cat in categories %}
+                            <tr>
+                                <td class="fw-semibold">
+                                    <i class="bi {{ cat.icon }} me-2" style="color: var(--spatrack-gold-beige);"></i>
+                                    {{ cat.name }}
+                                </td>
+                                <td class="small text-muted">{{ cat.description|truncatewords:8|default:"–" }}</td>
+                                <td>
+                                    <span class="badge badge-gold">{{ cat.services.count }} Services</span>
+                                </td>
+                                <td>
+                                    {% if cat.is_active %}
+                                        <span class="badge badge-success-spa">Active</span>
+                                    {% else %}
+                                        <span class="badge badge-danger-spa">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

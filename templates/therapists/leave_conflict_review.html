@@ -1,0 +1,113 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Review Leave Conflicts – SpaTrack{% endblock %}
+{% block page_title %}Leave Conflict Review{% endblock %}
+{% block page_subtitle %}Review scheduled appointment overlaps before confirming leave approval{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <!-- Warning Banner -->
+        <div class="alert alert-warning d-flex align-items-start gap-3 p-3 mb-4 shadow-sm" role="alert" style="border-left: 5px solid #e65100; background-color: #fff8e1;">
+            <i class="bi bi-exclamation-triangle-fill fs-2 text-warning flex-shrink-0"></i>
+            <div>
+                <h4 class="h6 mb-1 text-dark fw-bold">Active Appointment Conflicts Detected</h4>
+                <p class="mb-2 text-dark small">
+                    Therapist <strong>{{ leave.therapist.full_name }}</strong> (<code>{{ leave.therapist.therapist_code }}</code>) currently has 
+                    <strong>{{ conflicts_count }}</strong> confirmed appointment item{{ conflicts_count|pluralize }} scheduled during the requested leave period 
+                    (<strong>{{ leave.start_date|date:"d M Y" }}</strong> to <strong>{{ leave.end_date|date:"d M Y" }}</strong>).
+                </p>
+                <div class="small text-danger fw-semibold">
+                    <i class="bi bi-shield-exclamation me-1"></i> Policy Requirement: Approving this leave application will NOT automatically cancel or reschedule existing confirmed appointments. You must review these affected bookings and manually reassign therapists or contact guests if necessary.
+                </div>
+            </div>
+        </div>
+
+        <!-- Conflicting Appointments Table Card -->
+        <div class="spa-card mb-4 shadow-sm">
+            <div class="spa-card-header d-flex justify-content-between align-items-center">
+                <h3 class="h6 mb-0 brand-font">
+                    <i class="bi bi-calendar3 me-2" style="color: var(--spatrack-gold-beige);"></i> Conflicting Scheduled Bookings ({{ conflicts_count }})
+                </h3>
+                <span class="badge badge-gold">{{ leave.duration_days }} Leave Days</span>
+            </div>
+            <div class="spa-card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-spa mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Booking Ref</th>
+                                <th>Date & Time</th>
+                                <th>Client Name</th>
+                                <th>Contact</th>
+                                <th>Service / Treatment</th>
+                                <th>Booking Status</th>
+                                <th class="text-end">Manage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in conflicts %}
+                            <tr>
+                                <td class="fw-bold">#{{ item.appointment.booking_reference }}</td>
+                                <td class="text-nowrap">
+                                    <div class="fw-semibold">{{ item.appointment.appointment_date|date:"d M Y" }}</div>
+                                    <small class="text-muted">{{ item.start_time|time:"H:i" }} – {{ item.end_time|time:"H:i" }}</small>
+                                </td>
+                                <td>{{ item.appointment.customer.full_name }}</td>
+                                <td>{{ item.appointment.customer.phone }}</td>
+                                <td>
+                                    <span class="badge badge-spa">{{ item.service.name }}</span>
+                                    <small class="text-muted d-block">{{ item.duration_minutes }} mins</small>
+                                </td>
+                                <td>
+                                    <span class="badge badge-gold">{{ item.status }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'appointments:detail' item.appointment.pk %}" target="_blank" class="btn btn-outline-spa btn-sm py-1 px-2">
+                                        <i class="bi bi-box-arrow-up-right"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Approval Confirmation Form Card -->
+        <div class="spa-card shadow-sm p-4">
+            <h4 class="h6 brand-font mb-3" style="color: var(--spatrack-primary-brown);">
+                <i class="bi bi-check2-circle me-1"></i> Confirm Leave Approval
+            </h4>
+            <form method="post" action="{% url 'therapists:leave_approve' leave.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="confirm_conflicts" value="true">
+                <input type="hidden" name="next" value="{{ next_url }}">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Administrative Approval Remarks (Optional)</label>
+                    <textarea name="admin_remarks" class="form-control" rows="2" placeholder="e.g. Leave approved; receptionist notified to reassign 2 conflicting walk-in bookings.">{{ admin_remarks }}</textarea>
+                    <small class="text-muted">These remarks will be recorded in the audit trail and visible to the therapist.</small>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="acknowledgeConflictsCheck" required>
+                    <label class="form-check-label small fw-semibold text-dark" for="acknowledgeConflictsCheck">
+                        I acknowledge the {{ conflicts_count }} conflicting appointment(s) and confirm approval of this leave without cancelling existing customer bookings.
+                    </label>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                    <a href="{{ next_url }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Cancel & Return
+                    </a>
+                    <button type="submit" class="btn btn-success d-inline-flex align-items-center gap-2 shadow-sm">
+                        <i class="bi bi-check-circle-fill"></i> Confirm Approval
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

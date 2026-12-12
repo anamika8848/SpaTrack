@@ -1,0 +1,96 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Appointment Activity Report – SpaTrack{% endblock %}
+{% block page_title %}Appointment &amp; Activity Analytics{% endblock %}
+{% block page_subtitle %}Period: {{ start_date|date:"d M Y" }} to {{ end_date|date:"d M Y" }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="{% url 'reports:overview' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Reports
+    </a>
+    <a href="?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&export=csv" class="btn btn-primary-spa btn-sm">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Appointments to CSV
+    </a>
+</div>
+
+<!-- Status & Channel Metrics -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Total Bookings</div>
+            <div class="stat-value">{{ analytics.total }}</div>
+            <small class="text-muted d-block mt-2">Completion: {{ analytics.completion_rate }}%</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Completed Sessions</div>
+            <div class="stat-value" style="color: #2e7d32;">{{ analytics.completed }}</div>
+            <small class="text-muted d-block mt-2">Fulfilled by therapists</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Cancellations &amp; No-Shows</div>
+            <div class="stat-value" style="color: #c62828;">{{ analytics.cancelled|add:analytics.no_show }}</div>
+            <small class="text-muted d-block mt-2">Cancelled: {{ analytics.cancelled }} | No-Show: {{ analytics.no_show }}</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Booking Channels</div>
+            <div class="stat-value">{{ analytics.online }} <small class="fs-6 text-muted">online</small></div>
+            <small class="text-muted d-block mt-2">Walk-in: {{ analytics.walkin }} | Phone: {{ analytics.phone }}</small>
+        </div>
+    </div>
+</div>
+
+<div class="spa-card p-0">
+    <div class="table-responsive">
+        <table class="table table-spa mb-0">
+            <thead>
+                <tr>
+                    <th>Ref</th>
+                    <th>Date &amp; Time</th>
+                    <th>Customer</th>
+                    <th>Source</th>
+                    <th>Status</th>
+                    <th class="text-end">Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if appointments %}
+                    {% for a in appointments %}
+                    <tr>
+                        <td class="fw-bold"><a href="{% url 'appointments:detail' a.pk %}" style="color: var(--spatrack-primary-brown);">{{ a.booking_reference }}</a></td>
+                        <td>{{ a.appointment_date|date:"d M Y" }} @ {{ a.start_time|time:"H:i" }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ a.customer.full_name }}</div>
+                            <small class="text-muted">{{ a.customer.phone }}</small>
+                        </td>
+                        <td><span class="badge badge-gold" style="font-size: 0.7rem;">{{ a.get_source_display }}</span></td>
+                        <td>
+                            {% if a.status == 'COMPLETED' %}
+                                <span class="badge badge-success-spa">Completed</span>
+                            {% elif a.status == 'CONFIRMED' %}
+                                <span class="badge badge-primary-spa">Confirmed</span>
+                            {% elif a.status == 'CANCELLED' %}
+                                <span class="badge badge-danger-spa">Cancelled</span>
+                            {% else %}
+                                <span class="badge badge-warning-spa">{{ a.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end fw-bold">₹{{ a.grand_total|floatformat:2 }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">No appointments recorded in this period.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

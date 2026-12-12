@@ -1,0 +1,170 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Reports &amp; Analytics Hub – SpaTrack{% endblock %}
+{% block page_title %}Reports &amp; Business Intelligence{% endblock %}
+{% block page_subtitle %}Comprehensive executive oversight into sales, profits, appointments, and staff performance{% endblock %}
+
+{% block content %}
+<!-- Date Range Filter Bar -->
+<div class="spa-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Time Horizon Preset</label>
+            <select name="period" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="today" {% if period == 'today' %}selected{% endif %}>Today</option>
+                <option value="yesterday" {% if period == 'yesterday' %}selected{% endif %}>Yesterday</option>
+                <option value="this_week" {% if period == 'this_week' %}selected{% endif %}>This Week</option>
+                <option value="this_month" {% if period == 'this_month' %}selected{% endif %}>This Month (Current)</option>
+                <option value="last_30_days" {% if period == 'last_30_days' %}selected{% endif %}>Last 30 Days</option>
+                <option value="this_year" {% if period == 'this_year' %}selected{% endif %}>This Year to Date</option>
+                <option value="custom" {% if period == 'custom' %}selected{% endif %}>Custom Date Range</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">From Date</label>
+            <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">To Date</label>
+            <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-3 d-flex align-items-end pt-3">
+            <button type="submit" class="btn btn-primary-spa btn-sm w-100 py-1">
+                <i class="bi bi-funnel me-1"></i> Apply Filter
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Key Performance Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-label">Collected Revenue</div>
+                    <div class="stat-value">₹{{ pnl.collected_revenue|floatformat:0 }}</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+            </div>
+            <small class="text-muted d-block mt-2">Invoiced: ₹{{ sales.total_invoiced|floatformat:0 }}</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-label">Net Operating Profit</div>
+                    <div class="stat-value" style="color: {% if pnl.net_profit >= 0 %}#2e7d32{% else %}#c62828{% endif %};">
+                        ₹{{ pnl.net_profit|floatformat:0 }}
+                    </div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            </div>
+            <small class="text-muted d-block mt-2">Margin: {{ pnl.margin_percent }}%</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-label">Total Outflow (Costs)</div>
+                    <div class="stat-value" style="color: var(--spatrack-medium-brown);">₹{{ pnl.total_cost|floatformat:0 }}</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-wallet2"></i></div>
+            </div>
+            <small class="text-muted d-block mt-2">Purchases: ₹{{ pnl.total_purchases|floatformat:0 }} | Exp: ₹{{ pnl.total_expenses|floatformat:0 }}</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-label">Appointments</div>
+                    <div class="stat-value">{{ appointments.total }}</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
+            </div>
+            <small class="text-muted d-block mt-2">Completion Rate: {{ appointments.completion_rate }}%</small>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation to Detailed Reports -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="spa-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="bi bi-receipt fs-4" style="color: var(--spatrack-gold-beige);"></i>
+                    <h3 class="h6 mb-0 brand-font">Sales &amp; Revenue Reports</h3>
+                </div>
+                <p class="small text-muted mb-3">Itemized invoice registers, GST breakdowns, pending balances, and payment collections.</p>
+            </div>
+            <a href="{% url 'reports:sales' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm w-100">
+                View Sales Report <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="spa-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="bi bi-pie-chart fs-4" style="color: var(--spatrack-gold-beige);"></i>
+                    <h3 class="h6 mb-0 brand-font">Profit &amp; Loss Statement</h3>
+                </div>
+                <p class="small text-muted mb-3">Revenue vs product procurement vs operational expenses with profit margin calculations.</p>
+            </div>
+            <a href="{% url 'reports:profit_loss' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm w-100">
+                View P&amp;L Statement <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="spa-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="bi bi-person-workspace fs-4" style="color: var(--spatrack-gold-beige);"></i>
+                    <h3 class="h6 mb-0 brand-font">Therapist Performance</h3>
+                </div>
+                <p class="small text-muted mb-3">Practitioner utilization, hours served, revenue contributions, and booking fulfillment.</p>
+            </div>
+            <a href="{% url 'reports:therapists' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm w-100">
+                View Therapist Report <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="spa-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="bi bi-calendar3 fs-4" style="color: var(--spatrack-gold-beige);"></i>
+                    <h3 class="h6 mb-0 brand-font">Appointment Activity &amp; Channels</h3>
+                </div>
+                <p class="small text-muted mb-3">Completed, cancelled, and no-show rates alongside booking channel breakdown (Walk-in vs Online).</p>
+            </div>
+            <a href="{% url 'reports:appointments' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm w-100">
+                View Appointment Analytics <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="spa-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="bi bi-people fs-4" style="color: var(--spatrack-gold-beige);"></i>
+                    <h3 class="h6 mb-0 brand-font">Customer Analytics &amp; Top Spenders</h3>
+                </div>
+                <p class="small text-muted mb-3">Guest retention frequency, customer lifetime spend, and acquisition analytics.</p>
+            </div>
+            <a href="{% url 'reports:customers' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm w-100">
+                View Customer Analytics <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile – SpaTrack{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row g-4">
+        <!-- Sidebar / Overview Column -->
+        <div class="col-lg-4">
+            <div class="spa-card text-center p-4">
+                <div class="mb-3">
+                    {% if profile.profile_image %}
+                        <img src="{{ profile.profile_image.url }}" alt="{{ profile.full_name }}" class="rounded-circle shadow-sm" style="width: 120px; height: 120px; object-fit: cover; border: 3px solid var(--spatrack-gold-beige);">
+                    {% else %}
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle shadow-sm" style="width: 120px; height: 120px; background-color: var(--spatrack-warm-cream); border: 3px solid var(--spatrack-gold-beige); color: var(--spatrack-primary-brown);">
+                            <i class="bi bi-person fs-1"></i>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <h3 class="h4 mb-1">{{ profile.full_name }}</h3>
+                <p class="text-muted mb-2">@{{ user.username }}</p>
+
+                <div class="mb-3">
+                    <span class="badge badge-gold px-3 py-2 fs-6">
+                        <i class="bi bi-shield-check me-1"></i> {{ profile.get_role_display }}
+                    </span>
+                </div>
+
+                <div class="border-top pt-3 text-start small" style="border-color: var(--spatrack-light-brown) !important;">
+                    <div class="mb-2">
+                        <span class="text-muted"><i class="bi bi-envelope me-2"></i>Email:</span>
+                        <div class="fw-semibold text-truncate">{{ user.email|default:"None" }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted"><i class="bi bi-telephone me-2"></i>Phone:</span>
+                        <div class="fw-semibold">{{ profile.phone|default:"Not specified" }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted"><i class="bi bi-calendar me-2"></i>Member Since:</span>
+                        <div class="fw-semibold">{{ user.date_joined|date:"M d, Y" }}</div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-top d-grid gap-2" style="border-color: var(--spatrack-light-brown) !important;">
+                    <a href="{% url 'accounts:change_password' %}" class="btn btn-outline-spa btn-sm">
+                        <i class="bi bi-shield-lock me-1"></i> Change Password
+                    </a>
+                    <a href="{% url 'accounts:role_redirect' %}" class="btn btn-secondary-spa btn-sm">
+                        <i class="bi bi-speedometer2 me-1"></i> Go to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Profile Column -->
+        <div class="col-lg-8">
+            <div class="spa-card">
+                <div class="spa-card-header d-flex justify-content-between align-items-center">
+                    <h4 class="h5 mb-0">
+                        <i class="bi bi-pencil-square me-2" style="color: var(--spatrack-gold-beige);"></i> Edit Profile Details
+                    </h4>
+                    <span class="badge badge-spa">{{ profile.get_role_display }}</span>
+                </div>
+                <div class="spa-card-body">
+                    <form method="post" enctype="multipart/form-data" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger py-2 small">
+                                {% for error in form.non_field_errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">First Name <span class="text-danger">*</span></label>
+                                {{ form.first_name }}
+                                {% if form.first_name.errors %}
+                                    <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                                {{ form.last_name }}
+                                {% if form.last_name.errors %}
+                                    <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Email Address <span class="text-danger">*</span></label>
+                                {{ form.email }}
+                                {% if form.email.errors %}
+                                    <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Phone Number</label>
+                                {{ form.phone }}
+                                {% if form.phone.errors %}
+                                    <div class="text-danger small mt-1">{{ form.phone.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Gender</label>
+                                {{ form.gender }}
+                                {% if form.gender.errors %}
+                                    <div class="text-danger small mt-1">{{ form.gender.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Date of Birth</label>
+                                {{ form.date_of_birth }}
+                                {% if form.date_of_birth.errors %}
+                                    <div class="text-danger small mt-1">{{ form.date_of_birth.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label">Address</label>
+                                {{ form.address }}
+                                {% if form.address.errors %}
+                                    <div class="text-danger small mt-1">{{ form.address.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label">Profile Image</label>
+                                {{ form.profile_image }}
+                                {% if form.profile_image.errors %}
+                                    <div class="text-danger small mt-1">{{ form.profile_image.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2" style="border-color: var(--spatrack-light-brown) !important;">
+                            <a href="{% url 'accounts:role_redirect' %}" class="btn btn-outline-spa">Cancel</a>
+                            <button type="submit" class="btn btn-primary-spa px-4">
+                                <i class="bi bi-check-lg me-1"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

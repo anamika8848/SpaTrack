@@ -1,0 +1,169 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Purchases &amp; Inventory Procurement – SpaTrack{% endblock %}
+{% block page_title %}Purchases &amp; Supplies Procurement{% endblock %}
+{% block page_subtitle %}Track oils, cosmetic lotions, linen, consumables, and supplier invoices{% endblock %}
+
+{% block content %}
+<!-- Metric Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-label">Total Purchases</div>
+                    <div class="stat-value">{{ total_count }}</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-box-seam"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-label">Total Procurement Value</div>
+                    <div class="stat-value">₹{{ total_spent|floatformat:2 }}</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-currency-rupee"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-label">Spent This Month</div>
+                    <div class="stat-value" style="color: var(--spatrack-medium-brown);">₹{{ monthly_spent|floatformat:2 }}</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-calendar-month"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Toolbar -->
+<div class="spa-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Search Product / Supplier / Code</label>
+            <div class="input-group input-group-sm">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" name="q" value="{{ filter_q }}" class="form-control" placeholder="Search...">
+            </div>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Category</label>
+            <select name="category" class="form-select form-select-sm">
+                <option value="">All Categories</option>
+                {% for code, label in categories %}
+                    <option value="{{ code }}" {% if filter_category == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Supplier</label>
+            <select name="supplier" class="form-select form-select-sm">
+                <option value="">All Suppliers</option>
+                {% for s in suppliers %}
+                    <option value="{{ s.id }}" {% if filter_supplier == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Payment Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                {% for code, label in statuses %}
+                    <option value="{{ code }}" {% if filter_status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary-spa btn-sm px-3 flex-grow-1">
+                <i class="bi bi-funnel"></i> Filter
+            </button>
+            <a href="{% url 'purchases:list' %}" class="btn btn-outline-spa btn-sm" title="Clear Filters">
+                <i class="bi bi-x-circle"></i>
+            </a>
+            <a href="{% url 'purchases:create' %}" class="btn btn-gold-spa btn-sm px-3 text-nowrap">
+                <i class="bi bi-plus-circle-fill"></i> New Purchase
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Purchases Table -->
+<div class="spa-card p-0">
+    <div class="table-responsive">
+        <table class="table table-spa mb-0">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Date</th>
+                    <th>Product &amp; Category</th>
+                    <th>Supplier</th>
+                    <th>Qty / Rate</th>
+                    <th>Total Amount</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if purchases %}
+                    {% for p in purchases %}
+                    <tr>
+                        <td class="fw-bold">
+                            <a href="{% url 'purchases:detail' p.pk %}" style="color: var(--spatrack-primary-brown);">{{ p.purchase_code }}</a>
+                        </td>
+                        <td class="text-muted small">{{ p.purchase_date|date:"d M Y" }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ p.product_name }}</div>
+                            <small class="badge badge-gold" style="font-size: 0.68rem;">{{ p.get_category_display }}</small>
+                        </td>
+                        <td>
+                            <div>{{ p.supplier.name }}</div>
+                            {% if p.supplier_invoice_number %}
+                                <small class="text-muted">Bill: {{ p.supplier_invoice_number }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span>{{ p.quantity|floatformat:0 }} {{ p.unit }}</span>
+                            <small class="text-muted d-block">@ ₹{{ p.unit_price|floatformat:2 }}</small>
+                        </td>
+                        <td class="fw-bold" style="color: var(--spatrack-primary-brown);">
+                            ₹{{ p.total_amount|floatformat:2 }}
+                        </td>
+                        <td>
+                            {% if p.payment_status == 'PAID' %}
+                                <span class="badge badge-success-spa">Paid</span>
+                            {% elif p.payment_status == 'PARTIAL' %}
+                                <span class="badge badge-warning-spa">Partial</span>
+                            {% else %}
+                                <span class="badge badge-danger-spa">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'purchases:detail' p.pk %}" class="btn btn-outline-spa" title="View"><i class="bi bi-eye"></i></a>
+                                <a href="{% url 'purchases:edit' p.pk %}" class="btn btn-outline-spa" title="Edit"><i class="bi bi-pencil"></i></a>
+                                {% if user.is_superuser or user.profile.is_admin %}
+                                <a href="{% url 'purchases:delete' p.pk %}" class="btn btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="bi bi-box-seam fs-1 d-block mb-2" style="color: var(--spatrack-light-brown);"></i>
+                            No purchase records found matching the specified criteria.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

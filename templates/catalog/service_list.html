@@ -1,0 +1,124 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Services Catalog – SpaTrack{% endblock %}
+{% block page_title %}Services Catalog{% endblock %}
+{% block page_subtitle %}Browse and configure therapeutic spa services, durations and prices{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <span class="badge badge-gold">{{ services.count }} Services Listed</span>
+    </div>
+    {% if is_admin %}
+    <div class="d-flex gap-2">
+        <a href="{% url 'catalog:category_list' %}" class="btn btn-outline-spa btn-sm d-inline-flex align-items-center gap-1">
+            <i class="bi bi-tag"></i> Manage Categories
+        </a>
+        <a href="{% url 'catalog:service_create' %}" class="btn btn-primary-spa btn-sm d-inline-flex align-items-center gap-1">
+            <i class="bi bi-plus-lg"></i> Add New Service
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Search & Category Filters -->
+<div class="spa-card mb-4 p-3">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text" style="background-color: var(--spatrack-warm-cream); border-color: var(--spatrack-light-brown);">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search service name, description or category...">
+            </div>
+        </div>
+        <div class="col-md-4">
+            <select name="category" class="form-select" onchange="this.form.submit()">
+                <option value="">-- All Treatment Categories --</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>
+                        {{ cat.name }} ({{ cat.services.count }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-secondary-spa w-100">Filter</button>
+            {% if query or selected_category %}
+                <a href="{% url 'catalog:service_list' %}" class="btn btn-outline-spa" title="Clear Filters"><i class="bi bi-x-lg"></i></a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Services Grid -->
+<div class="row g-4">
+    {% if services %}
+        {% for service in services %}
+        <div class="col-md-6 col-xl-4">
+            <div class="spa-card h-100 d-flex flex-column position-relative overflow-hidden">
+                <!-- Status ribbon if inactive -->
+                {% if not service.is_active %}
+                    <div class="position-absolute top-0 end-0 bg-danger text-white px-3 py-1 small fw-bold" style="border-bottom-left-radius: 8px; font-size: 0.75rem; z-index: 2;">
+                        Inactive
+                    </div>
+                {% endif %}
+
+                <!-- Card Header with Category & Icon -->
+                <div class="p-4 pb-0 d-flex align-items-center justify-content-between">
+                    <span class="badge badge-gold">{{ service.category.name }}</span>
+                    <span class="small text-muted fw-semibold">
+                        <i class="bi bi-clock me-1" style="color: var(--spatrack-gold-beige);"></i> {{ service.duration_minutes }} mins
+                    </span>
+                </div>
+
+                <!-- Card Body -->
+                <div class="p-4 flex-grow-1">
+                    <h3 class="h5 brand-font mb-2">{{ service.name }}</h3>
+                    <p class="text-muted small mb-3" style="line-height: 1.5;">
+                        {{ service.description|truncatewords:20 }}
+                    </p>
+
+                    <!-- Price Box -->
+                    <div class="p-3 rounded d-flex align-items-baseline justify-content-between mb-3" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                        <div>
+                            <span class="fs-4 fw-bold" style="color: var(--spatrack-primary-brown);">₹{{ service.offer_price|floatformat:2 }}</span>
+                            {% if service.original_price > service.offer_price %}
+                                <span class="text-muted text-decoration-line-through small ms-1">₹{{ service.original_price|floatformat:2 }}</span>
+                            {% endif %}
+                        </div>
+                        {% if service.discount_percent > 0 %}
+                            <span class="badge badge-success-spa">{{ service.discount_percent }}% OFF</span>
+                        {% endif %}
+                    </div>
+                    <small class="text-muted d-block"><i class="bi bi-shield-check me-1"></i>Tax applicable: {{ service.tax_percentage }}% GST</small>
+                </div>
+
+                <!-- Footer with Admin Actions -->
+                {% if is_admin %}
+                <div class="p-3 border-top d-flex justify-content-between align-items-center" style="border-color: var(--spatrack-light-brown) !important; background-color: rgba(242, 232, 218, 0.4);">
+                    <small class="text-muted fw-semibold">{{ service.service_code }}</small>
+                    <div class="btn-group btn-group-sm">
+                        <a href="{% url 'catalog:service_edit' service.pk %}" class="btn btn-outline-spa btn-sm">
+                            <i class="bi bi-pencil me-1"></i> Edit
+                        </a>
+                        <a href="{% url 'catalog:service_toggle' service.pk %}" class="btn btn-outline-spa btn-sm" onclick="return confirm('Toggle service status?');">
+                            <i class="bi bi-power"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12 text-center py-5">
+            <div class="rounded-circle d-inline-flex p-3 mb-3" style="background-color: var(--spatrack-warm-cream); color: var(--spatrack-gold-beige);">
+                <i class="bi bi-stars fs-1"></i>
+            </div>
+            <h4 class="h5 brand-font mb-2">No Services Found</h4>
+            <p class="text-muted small">No spa treatments match your current category or search criteria.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

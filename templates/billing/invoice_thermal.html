@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt #{{ invoice.invoice_number }} – SpaTrack</title>
+    <style>
+        /* 80mm Thermal Receipt Layout */
+        @page {
+            size: 80mm auto;
+            margin: 0;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace, sans-serif;
+            font-size: 11px;
+            line-height: 1.35;
+            color: #000;
+            background: #fdfdfd;
+            margin: 0;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .receipt-container {
+            width: 72mm;
+            max-width: 100%;
+            background: #fff;
+            padding: 6px;
+        }
+
+        .text-center { text-align: center; }
+        .text-end { text-align: right; }
+        .fw-bold { font-weight: bold; }
+        .divider {
+            border-top: 1px dashed #000;
+            margin: 6px 0;
+        }
+        .double-divider {
+            border-top: 2px dashed #000;
+            margin: 6px 0;
+        }
+
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 3px;
+        }
+
+        .action-bar {
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .btn {
+            background-color: #3B2418;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            font-size: 11px;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { padding: 0; margin: 0; }
+            .receipt-container { width: 100%; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="action-bar no-print">
+        <button class="btn" onclick="window.print()">Print Thermal Receipt</button>
+        <button class="btn" onclick="window.close()" style="background: #666;">Close Window</button>
+    </div>
+
+    <div class="receipt-container">
+        <!-- Spa Header -->
+        <div class="text-center">
+            <div class="fw-bold" style="font-size: 14px; letter-spacing: 1px;">SPATRACK</div>
+            <div style="font-size: 10px;">LUXURY WELLNESS & SPA</div>
+            <div style="font-size: 9px; margin-top: 2px;">{{ invoice.spa_address }}</div>
+            <div style="font-size: 9px;">Ph: {{ invoice.spa_phone }}</div>
+            <div style="font-size: 9px;">GSTIN: {{ invoice.spa_gstin }}</div>
+        </div>
+
+        <div class="double-divider"></div>
+
+        <!-- Meta -->
+        <div>
+            <div class="item-row">
+                <span>INVOICE:</span>
+                <span class="fw-bold">{{ invoice.invoice_number }}</span>
+            </div>
+            <div class="item-row">
+                <span>DATE:</span>
+                <span>{{ invoice.invoice_date|date:"d-M-Y" }}</span>
+            </div>
+            {% if invoice.appointment %}
+            <div class="item-row">
+                <span>BOOKING:</span>
+                <span>#{{ invoice.appointment.booking_reference }}</span>
+            </div>
+            {% endif %}
+            <div class="item-row">
+                <span>GUEST:</span>
+                <span class="fw-bold">{{ invoice.customer_name }}</span>
+            </div>
+            <div class="item-row">
+                <span>PHONE:</span>
+                <span>{{ invoice.customer_phone }}</span>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Treatments Items -->
+        <div class="fw-bold item-row" style="margin-bottom: 4px;">
+            <span>ITEM / THERAPIST</span>
+            <span>PRICE</span>
+        </div>
+
+        {% for item in items %}
+        <div style="margin-bottom: 4px;">
+            <div class="item-row fw-bold">
+                <span>{{ item.service_name }}</span>
+                <span>₹{{ item.final_price|floatformat:2 }}</span>
+            </div>
+            <div class="item-row" style="font-size: 9px; color: #333;">
+                <span>By: {{ item.therapist_name }} ({{ item.duration_minutes }}m)</span>
+                {% if item.discount > 0 %}<span>Disc: ₹{{ item.discount|floatformat:0 }}</span>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="divider"></div>
+
+        <!-- Totals -->
+        <div class="item-row">
+            <span>Subtotal (MRP):</span>
+            <span>₹{{ invoice.subtotal|floatformat:2 }}</span>
+        </div>
+        {% if invoice.discount > 0 %}
+        <div class="item-row">
+            <span>Discount Savings:</span>
+            <span>-₹{{ invoice.discount|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        <div class="item-row">
+            <span>Taxable Value:</span>
+            <span>₹{{ invoice.taxable_amount|floatformat:2 }}</span>
+        </div>
+        <div class="item-row">
+            <span>CGST ({{ invoice.cgst_percentage }}%):</span>
+            <span>₹{{ invoice.cgst_amount|floatformat:2 }}</span>
+        </div>
+        <div class="item-row">
+            <span>SGST ({{ invoice.sgst_percentage }}%):</span>
+            <span>₹{{ invoice.sgst_amount|floatformat:2 }}</span>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="item-row fw-bold" style="font-size: 13px;">
+            <span>GRAND TOTAL:</span>
+            <span>₹{{ invoice.grand_total|floatformat:2 }}</span>
+        </div>
+        <div class="item-row fw-bold">
+            <span>PAID AMOUNT:</span>
+            <span>₹{{ invoice.paid_amount|floatformat:2 }}</span>
+        </div>
+        <div class="item-row">
+            <span>BALANCE DUE:</span>
+            <span>₹{{ invoice.balance_amount|floatformat:2 }}</span>
+        </div>
+        <div class="item-row">
+            <span>PAYMENT STATUS:</span>
+            <span class="fw-bold">{{ invoice.payment_status }}</span>
+        </div>
+
+        {% if payments %}
+        <div class="divider"></div>
+        <div class="fw-bold" style="font-size: 10px; margin-bottom: 2px;">SETTLEMENT DETAILS:</div>
+        {% for p in payments %}
+        <div class="item-row" style="font-size: 9px;">
+            <span>{{ p.receipt_number }} ({{ p.get_payment_method_display }})</span>
+            <span>₹{{ p.amount|floatformat:2 }}</span>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        <div class="double-divider"></div>
+
+        <!-- Footer -->
+        <div class="text-center" style="font-size: 9px; line-height: 1.3;">
+            <div>Thank you for choosing SpaTrack!</div>
+            <div>We hope you enjoyed your treatment.</div>
+            <div style="margin-top: 4px;">*** HAVE A RELAXING DAY ***</div>
+        </div>
+    </div>
+
+    <script>
+        // Auto trigger print on desktop POS
+        window.addEventListener('load', () => {
+            // Optional: uncomment if direct print on open is desired
+            // window.print();
+        });
+    </script>
+</body>
+</html>

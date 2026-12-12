@@ -1,0 +1,235 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Appointments Calendar – SpaTrack{% endblock %}
+{% block page_title %}Appointment Calendar{% endblock %}
+{% block page_subtitle %}Visual schedule, daily bookings, therapist allocation and treatment timeline{% endblock %}
+
+{% block dashboard_content %}
+<!-- Top Toolbar -->
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+    <!-- View Switcher & Date Controls -->
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="btn-group">
+            <a href="?view=day&date={{ current_date|date:'Y-m-d' }}" class="btn btn-sm {% if view_type == 'day' %}btn-primary-spa{% else %}btn-outline-spa{% endif %}">Day</a>
+            <a href="?view=week&date={{ current_date|date:'Y-m-d' }}" class="btn btn-sm {% if view_type == 'week' %}btn-primary-spa{% else %}btn-outline-spa{% endif %}">Week</a>
+            <a href="?view=month&date={{ current_date|date:'Y-m-d' }}" class="btn btn-sm {% if view_type == 'month' %}btn-primary-spa{% else %}btn-outline-spa{% endif %}">Month</a>
+        </div>
+
+        <div class="btn-group">
+            <a href="?view={{ view_type }}&date={{ prev_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm" title="Previous"><i class="bi bi-chevron-left"></i></a>
+            <a href="?view={{ view_type }}&date={{ today_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm">Today</a>
+            <a href="?view={{ view_type }}&date={{ next_date|date:'Y-m-d' }}" class="btn btn-outline-spa btn-sm" title="Next"><i class="bi bi-chevron-right"></i></a>
+        </div>
+
+        <span class="fw-bold brand-font fs-5 ms-2" style="color: var(--spatrack-primary-brown);">
+            {% if view_type == 'day' %}
+                {{ current_date|date:"l, F d, Y" }}
+            {% elif view_type == 'week' %}
+                Week of {{ calendar_days.0.date|date:"M d" }} – {{ calendar_days.6.date|date:"M d, Y" }}
+            {% else %}
+                {{ current_date|date:"F Y" }}
+            {% endif %}
+        </span>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="d-flex gap-2">
+        <a href="{% url 'appointments:create' %}" class="btn btn-gold-spa d-inline-flex align-items-center gap-2">
+            <i class="bi bi-plus-lg"></i> New Appointment
+        </a>
+    </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="spa-card mb-4 p-3">
+    <form method="get" class="row g-2 align-items-center">
+        <input type="hidden" name="view" value="{{ view_type }}">
+        
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Jump to Date</label>
+            <input type="date" name="date" value="{{ current_date|date:'Y-m-d' }}" class="form-control form-control-sm" onchange="this.form.submit()">
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Therapist</label>
+            <select name="therapist" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">-- All Therapists --</option>
+                {% for t in therapists %}
+                    <option value="{{ t.id }}" {% if selected_therapist == t.id|stringformat:"s" %}selected{% endif %}>
+                        {{ t.full_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Status</label>
+            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">-- All Statuses --</option>
+                {% for key, val in status_choices %}
+                    <option value="{{ key }}" {% if status_filter == key %}selected{% endif %}>{{ val }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Client Search</label>
+            <div class="input-group input-group-sm">
+                <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Name, phone, ref...">
+                <button type="submit" class="btn btn-secondary-spa"><i class="bi bi-search"></i></button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Calendar Display Area -->
+{% if view_type == 'day' %}
+    <!-- Day View: Therapist Columns or Sequential Timeline -->
+    <div class="spa-card">
+        <div class="spa-card-header d-flex justify-content-between align-items-center">
+            <h3 class="h6 mb-0 brand-font">
+                <i class="bi bi-clock me-2" style="color: var(--spatrack-gold-beige);"></i> Daily Schedule: {{ current_date|date:"F d, Y" }}
+            </h3>
+            <span class="badge badge-gold">{{ appointments.count }} Bookings Today</span>
+        </div>
+        <div class="spa-card-body p-0">
+            {% if appointments %}
+                <div class="table-responsive">
+                    <table class="table table-spa mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 140px;">Time</th>
+                                <th>Booking Ref</th>
+                                <th>Client Name</th>
+                                <th>Services & Therapists</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appt in appointments %}
+                            <tr>
+                                <td class="fw-bold" style="color: var(--spatrack-primary-brown);">
+                                    <i class="bi bi-clock me-1 text-muted"></i>
+                                    {{ appt.start_time|time:"H:i" }} – {{ appt.end_time|time:"H:i" }}
+                                </td>
+                                <td class="fw-semibold">#{{ appt.booking_reference }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ appt.customer.full_name }}</div>
+                                    <small class="text-muted">{{ appt.customer.phone }}</small>
+                                </td>
+                                <td>
+                                    <ul class="list-unstyled mb-0 small">
+                                        {% for item in appt.items.all %}
+                                        <li class="py-1">
+                                            <span class="fw-semibold">{{ item.service.name }}</span>
+                                            <span class="text-muted">by</span>
+                                            <span class="badge badge-spa">{{ item.therapist.full_name }}</span>
+                                            <small class="text-muted">({{ item.start_time|time:"H:i" }} - {{ item.end_time|time:"H:i" }})</small>
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                </td>
+                                <td>{{ appt.total_duration_minutes }} mins</td>
+                                <td>
+                                    {% if appt.status == 'COMPLETED' %}
+                                        <span class="badge badge-success-spa">Completed</span>
+                                    {% elif appt.status == 'IN_PROGRESS' %}
+                                        <span class="badge badge-warning-spa">In Progress</span>
+                                    {% elif appt.status == 'CANCELLED' %}
+                                        <span class="badge badge-danger-spa">Cancelled</span>
+                                    {% else %}
+                                        <span class="badge badge-gold">{{ appt.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'appointments:detail' appt.pk %}" class="btn btn-outline-spa btn-sm">
+                                        Manage
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-calendar2-x fs-2 d-block mb-2" style="color: var(--spatrack-gold-beige);"></i>
+                    No appointments scheduled for this date.
+                    <div class="mt-2">
+                        <a href="{% url 'appointments:create' %}?date={{ current_date|date:'Y-m-d' }}" class="btn btn-primary-spa btn-sm">
+                            <i class="bi bi-plus-lg me-1"></i> Book Appointment for this Day
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+{% elif view_type == 'week' %}
+    <!-- Week View: 7 Columns -->
+    <div class="row g-2">
+        {% for day in calendar_days %}
+        <div class="col" style="min-width: 150px;">
+            <div class="spa-card h-100 p-2" {% if day.is_today %}style="border: 2px solid var(--spatrack-gold-beige); background-color: #fffaf2;"{% endif %}>
+                <div class="text-center border-bottom pb-2 mb-2" style="border-color: var(--spatrack-light-brown) !important;">
+                    <div class="small text-muted fw-bold">{{ day.day_name|upper }}</div>
+                    <div class="fs-4 fw-bold {% if day.is_today %}text-danger{% endif %}">{{ day.day_num }}</div>
+                </div>
+                <div class="d-flex flex-column gap-2" style="min-height: 250px;">
+                    {% if day.appts %}
+                        {% for appt in day.appts %}
+                        <a href="{% url 'appointments:detail' appt.pk %}" class="p-2 rounded text-decoration-none shadow-sm d-block" style="background-color: var(--spatrack-warm-cream); border-left: 3px solid var(--spatrack-gold-beige); font-size: 0.8rem; color: var(--spatrack-primary-brown);">
+                            <div class="fw-bold">{{ appt.start_time|time:"H:i" }}</div>
+                            <div class="text-truncate">{{ appt.customer.full_name }}</div>
+                            <div class="text-muted small">{{ appt.items.count }} service(s)</div>
+                            <span class="badge badge-gold" style="font-size: 0.65rem;">{{ appt.status }}</span>
+                        </a>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-4 text-muted small" style="opacity: 0.5;">
+                            No bookings
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+{% else %}
+    <!-- Month View -->
+    <div class="spa-card p-3">
+        <h4 class="h6 mb-3 brand-font">{{ current_date|date:"F Y" }} Overview</h4>
+        <div class="table-responsive">
+            <table class="table table-spa mb-0 text-center">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Bookings Count</th>
+                        <th>Total Revenue</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appt in appointments %}
+                    <tr>
+                        <td>{{ appt.appointment_date|date:"M d, Y" }}</td>
+                        <td>#{{ appt.booking_reference }} – {{ appt.customer.full_name }}</td>
+                        <td>₹{{ appt.grand_total }}</td>
+                        <td>
+                            <a href="{% url 'appointments:detail' appt.pk %}" class="btn btn-outline-spa btn-sm">View</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="py-4 text-muted">No appointments found in this month.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Suppliers &amp; Vendors – SpaTrack{% endblock %}
+{% block page_title %}Suppliers &amp; Vendor Partners{% endblock %}
+{% block page_subtitle %}Manage product distributors, essential oil suppliers, and equipment vendors{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <span class="fw-semibold" style="color: var(--spatrack-primary-brown);">{{ suppliers.count }}</span> Active Vendors Registered
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'purchases:list' %}" class="btn btn-outline-spa btn-sm">
+            <i class="bi bi-box-seam me-1"></i> View Purchases
+        </a>
+        <a href="{% url 'purchases:supplier_create' %}" class="btn btn-gold-spa btn-sm">
+            <i class="bi bi-plus-circle-fill me-1"></i> Add Supplier
+        </a>
+    </div>
+</div>
+
+<div class="spa-card p-0">
+    <div class="table-responsive">
+        <table class="table table-spa mb-0">
+            <thead>
+                <tr>
+                    <th>Supplier Name</th>
+                    <th>Contact Person</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>GSTIN</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if suppliers %}
+                    {% for s in suppliers %}
+                    <tr>
+                        <td class="fw-bold" style="color: var(--spatrack-primary-brown);">{{ s.name }}</td>
+                        <td>{{ s.contact_person|default:"–" }}</td>
+                        <td>{{ s.phone }}</td>
+                        <td>{{ s.email|default:"–" }}</td>
+                        <td><small class="badge badge-gold">{{ s.gstin|default:"Unregistered" }}</small></td>
+                        <td>
+                            {% if s.is_active %}
+                                <span class="badge badge-success-spa">Active</span>
+                            {% else %}
+                                <span class="badge badge-danger-spa">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'purchases:supplier_edit' s.pk %}" class="btn btn-outline-spa btn-sm">
+                                <i class="bi bi-pencil me-1"></i> Edit
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            No suppliers registered yet. Click "Add Supplier" to register a vendor.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

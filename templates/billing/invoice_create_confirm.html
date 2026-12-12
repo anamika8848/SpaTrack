@@ -1,0 +1,131 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Generate Invoice – SpaTrack{% endblock %}
+{% block page_title %}Generate Tax Invoice{% endblock %}
+{% block page_subtitle %}Review treatment snapshots, tax calculations and record initial settlement{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="spa-card mb-4">
+                <div class="spa-card-header d-flex justify-content-between align-items-center">
+                    <h3 class="h6 mb-0 brand-font">
+                        <i class="bi bi-receipt me-2" style="color: var(--spatrack-gold-beige);"></i> Booking Reference: #{{ appointment.booking_reference }}
+                    </h3>
+                    <span class="badge badge-gold">{{ appointment.appointment_date }}</span>
+                </div>
+                <div class="spa-card-body p-4">
+                    <!-- Client Summary -->
+                    <div class="p-3 rounded mb-4" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <small class="text-muted d-block">Client Name</small>
+                                <span class="fw-bold">{{ appointment.customer.full_name }}</span>
+                            </div>
+                            <div class="col-md-4">
+                                <small class="text-muted d-block">Phone Number</small>
+                                <span class="fw-semibold">{{ appointment.customer.phone }}</span>
+                            </div>
+                            <div class="col-md-4">
+                                <small class="text-muted d-block">Treatment Duration</small>
+                                <span class="fw-semibold">{{ appointment.total_duration_minutes }} Minutes</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Itemized Treatment Table -->
+                    <div class="table-responsive mb-4">
+                        <table class="table table-spa mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Service</th>
+                                    <th>Therapist</th>
+                                    <th>Duration</th>
+                                    <th>MRP</th>
+                                    <th>Discount</th>
+                                    <th class="text-end">Final Price</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in appointment.items.all %}
+                                <tr>
+                                    <td class="fw-semibold">{{ item.service.name }}</td>
+                                    <td>{{ item.therapist.full_name }}</td>
+                                    <td>{{ item.duration_minutes }}m</td>
+                                    <td>₹{{ item.original_price|floatformat:2 }}</td>
+                                    <td>₹{{ item.discount|floatformat:2 }}</td>
+                                    <td class="text-end fw-bold">₹{{ item.final_price|floatformat:2 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Tax Calculation Preview -->
+                    <div class="p-4 rounded mb-4" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown);">
+                        <div class="row justify-content-end">
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between mb-1 small">
+                                    <span class="text-muted">Subtotal (Gross MRP):</span>
+                                    <span>₹{{ appointment.subtotal|floatformat:2 }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1 small">
+                                    <span class="text-muted">Discount Deductions:</span>
+                                    <span class="text-success">-₹{{ appointment.discount|floatformat:2 }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1 small">
+                                    <span class="text-muted">Central GST (CGST 9%):</span>
+                                    <span>Included</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1 small">
+                                    <span class="text-muted">State GST (SGST 9%):</span>
+                                    <span>Included</span>
+                                </div>
+                                <hr style="border-color: var(--spatrack-light-brown);">
+                                <div class="d-flex justify-content-between fs-5 fw-bold" style="color: var(--spatrack-primary-brown);">
+                                    <span>Grand Total:</span>
+                                    <span>₹{{ appointment.grand_total|floatformat:2 }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Initial Payment Settlement Form -->
+                    <h4 class="h6 mb-3 brand-font border-bottom pb-2" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown) !important;">
+                        <i class="bi bi-credit-card me-2" style="color: var(--spatrack-gold-beige);"></i> Payment Settlement (Optional now or pay later)
+                    </h4>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Payment Amount (₹)</label>
+                            <input type="number" step="0.01" name="initial_amount" class="form-control" value="{{ appointment.grand_total }}" placeholder="0.00">
+                            <small class="text-muted">Leave empty to generate as unpaid / pending.</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Payment Mode</label>
+                            <select name="payment_method" class="form-select">
+                                {% for val, label in payment_methods %}
+                                    <option value="{{ val }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Transaction Reference (Optional)</label>
+                            <input type="text" name="transaction_reference" class="form-control" placeholder="UPI UTR, Card Auth Ref">
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2" style="border-color: var(--spatrack-light-brown) !important;">
+                        <a href="{% url 'appointments:detail' appointment.pk %}" class="btn btn-outline-spa">Cancel</a>
+                        <button type="submit" class="btn btn-primary-spa px-4">
+                            <i class="bi bi-receipt me-1"></i> Generate & Finalize Tax Invoice
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

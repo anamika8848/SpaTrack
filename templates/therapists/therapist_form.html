@@ -1,0 +1,199 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}{{ title }} – SpaTrack{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_subtitle %}Manage practitioner credentials, certifications, working days and shifts{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="spa-card">
+            <div class="spa-card-header d-flex justify-content-between align-items-center">
+                <h3 class="h6 mb-0 brand-font">
+                    <i class="bi bi-person-badge me-2" style="color: var(--spatrack-gold-beige);"></i> Practitioner Profile & Shift Configuration
+                </h3>
+                <a href="{% url 'therapists:list' %}" class="btn btn-outline-spa btn-sm">Back to Roster</a>
+            </div>
+            <div class="spa-card-body p-4">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger py-2 small">
+                            {% for err in form.non_field_errors %}
+                                <div>{{ err }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <!-- Section 1: Account & Contact -->
+                    <h4 class="h6 mb-3 brand-font border-bottom pb-2" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown) !important;">
+                        1. User Account & Identity
+                    </h4>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">First Name <span class="text-danger">*</span></label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Last Name</label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Login Username <span class="text-danger">*</span></label>
+                            {{ form.username }}
+                            {% if form.username.errors %}
+                                <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Email Address</label>
+                            {{ form.email }}
+                            {% if form.email.errors %}
+                                <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Contact Phone <span class="text-danger">*</span></label>
+                            {{ form.phone }}
+                            {% if form.phone.errors %}
+                                <div class="text-danger small mt-1">{{ form.phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Gender</label>
+                            {{ form.gender }}
+                            {% if form.gender.errors %}
+                                <div class="text-danger small mt-1">{{ form.gender.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Password</label>
+                            {{ form.password }}
+                            <div class="form-text small">Default: therapist123 (if adding new therapist).</div>
+                            {% if form.password.errors %}
+                                <div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Status <span class="text-danger">*</span></label>
+                            {{ form.status }}
+                            {% if form.status.errors %}
+                                <div class="text-danger small mt-1">{{ form.status.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Expertise & Bio -->
+                    <h4 class="h6 mb-3 brand-font border-bottom pb-2" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown) !important;">
+                        2. Professional Experience & Specialization
+                    </h4>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">Experience (Years)</label>
+                            {{ form.experience_years }}
+                            {% if form.experience_years.errors %}
+                                <div class="text-danger small mt-1">{{ form.experience_years.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Specialization / Core Expertise <span class="text-danger">*</span></label>
+                            {{ form.specialization }}
+                            {% if form.specialization.errors %}
+                                <div class="text-danger small mt-1">{{ form.specialization.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Bio & Certifications</label>
+                            {{ form.bio }}
+                            {% if form.bio.errors %}
+                                <div class="text-danger small mt-1">{{ form.bio.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Qualifications Matrix -->
+                    <h4 class="h6 mb-3 brand-font border-bottom pb-2" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown) !important;">
+                        3. Qualified Services (Only assigned services they are certified to perform)
+                    </h4>
+                    <div class="mb-4">
+                        <div class="p-3 rounded" style="background-color: var(--spatrack-warm-cream); border: 1px solid var(--spatrack-light-brown); max-height: 250px; overflow-y: auto;">
+                            <div class="row g-2">
+                                {% for checkbox in form.qualified_services %}
+                                <div class="col-md-6">
+                                    <div class="form-check py-1">
+                                        {{ checkbox.tag }}
+                                        <label class="form-check-label small" for="{{ checkbox.id_for_label }}">
+                                            {{ checkbox.choice_label }}
+                                        </label>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% if form.qualified_services.errors %}
+                            <div class="text-danger small mt-1">{{ form.qualified_services.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Section 4: Schedule, Working Days & Shifts -->
+                    <h4 class="h6 mb-3 brand-font border-bottom pb-2" style="color: var(--spatrack-primary-brown); border-color: var(--spatrack-light-brown) !important;">
+                        4. Working Days, Shift Timings & Break Hours
+                    </h4>
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label class="form-label">Working Days</label>
+                            {{ form.working_days }}
+                            <div class="form-text small">Comma separated codes: MON,TUE,WED,THU,FRI,SAT,SUN</div>
+                            {% if form.working_days.errors %}
+                                <div class="text-danger small mt-1">{{ form.working_days.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Shift Start Time</label>
+                            {{ form.shift_start_time }}
+                            {% if form.shift_start_time.errors %}
+                                <div class="text-danger small mt-1">{{ form.shift_start_time.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Shift End Time</label>
+                            {{ form.shift_end_time }}
+                            {% if form.shift_end_time.errors %}
+                                <div class="text-danger small mt-1">{{ form.shift_end_time.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Break Start Time</label>
+                            {{ form.break_start_time }}
+                            {% if form.break_start_time.errors %}
+                                <div class="text-danger small mt-1">{{ form.break_start_time.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Break End Time</label>
+                            {{ form.break_end_time }}
+                            {% if form.break_end_time.errors %}
+                                <div class="text-danger small mt-1">{{ form.break_end_time.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2" style="border-color: var(--spatrack-light-brown) !important;">
+                        <a href="{% url 'therapists:list' %}" class="btn btn-outline-spa">Cancel</a>
+                        <button type="submit" class="btn btn-primary-spa px-4">
+                            <i class="bi bi-check-lg me-1"></i> Save Therapist Record
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

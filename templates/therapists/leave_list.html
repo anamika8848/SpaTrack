@@ -1,0 +1,240 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Therapist Leave Management – SpaTrack{% endblock %}
+{% block page_title %}Leave Application & Approval Registry{% endblock %}
+{% block page_subtitle %}Review time-off requests, authorize leaves and audit practitioner schedules{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'therapists:leave_list' %}" class="btn btn-sm {% if not selected_status %}btn-dark text-white{% else %}btn-outline-secondary{% endif %}">
+            All Requests ({{ counts.all }})
+        </a>
+        <a href="{% url 'therapists:leave_list' %}?status=PENDING" class="btn btn-sm {% if selected_status == 'PENDING' %}btn-warning text-dark fw-bold{% else %}btn-outline-warning text-dark{% endif %}">
+            Pending ({{ counts.pending }})
+        </a>
+        <a href="{% url 'therapists:leave_list' %}?status=APPROVED" class="btn btn-sm {% if selected_status == 'APPROVED' %}btn-success text-white{% else %}btn-outline-success{% endif %}">
+            Approved ({{ counts.approved }})
+        </a>
+        <a href="{% url 'therapists:leave_list' %}?status=REJECTED" class="btn btn-sm {% if selected_status == 'REJECTED' %}btn-danger text-white{% else %}btn-outline-danger{% endif %}">
+            Rejected ({{ counts.rejected }})
+        </a>
+        <a href="{% url 'therapists:leave_list' %}?status=CANCELLED" class="btn btn-sm {% if selected_status == 'CANCELLED' %}btn-secondary text-white{% else %}btn-outline-secondary{% endif %}">
+            Cancelled ({{ counts.cancelled }})
+        </a>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'dashboard:admin_dashboard' %}" class="btn btn-outline-spa btn-sm">
+            <i class="bi bi-speedometer2 me-1"></i> Executive Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Search Bar -->
+<div class="spa-card mb-4 p-3 shadow-sm">
+    <form method="get" class="row g-2 align-items-center">
+        {% if selected_status %}
+            <input type="hidden" name="status" value="{{ selected_status }}">
+        {% endif %}
+        <div class="col-md-9">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white" style="color: var(--spatrack-primary-brown);">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Search by practitioner name, therapist code, reason...">
+            </div>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-secondary-spa btn-sm w-100">Filter</button>
+            {% if search_q or selected_status %}
+                <a href="{% url 'therapists:leave_list' %}" class="btn btn-outline-secondary btn-sm" title="Clear Filters"><i class="bi bi-x-lg"></i></a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Leaves Table Card -->
+<div class="spa-card shadow-sm">
+    <div class="spa-card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-spa mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Therapist</th>
+                        <th>Leave Period</th>
+                        <th>Reason & Notes</th>
+                        <th>Applied On</th>
+                        <th>Status</th>
+                        <th>Decision / Audit Trail</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if leaves %}
+                        {% for leave in leaves %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold" style="color: var(--spatrack-primary-brown);">
+                                    {{ leave.therapist.full_name }}
+                                </div>
+                                <code class="text-dark fw-bold small">{{ leave.therapist.therapist_code }}</code>
+                            </td>
+                            <td class="text-nowrap">
+                                <div class="fw-semibold">{{ leave.start_date|date:"d M Y" }} – {{ leave.end_date|date:"d M Y" }}</div>
+                                <small class="text-muted d-block">
+                                    {{ leave.duration_days }} day{{ leave.duration_days|pluralize }} &bull; <span class="badge badge-spa">{{ leave.get_leave_type_display }}</span>
+                                </small>
+                            </td>
+                            <td>
+                                <div>{{ leave.reason|default:"No reason stated" }}</div>
+                                {% if leave.additional_notes %}
+                                    <small class="text-muted d-block"><em>Note: {{ leave.additional_notes }}</em></small>
+                                {% endif %}
+                            </td>
+                            <td class="text-nowrap small text-muted">
+                                <div>{{ leave.created_at|date:"d M Y, H:i" }}</div>
+                                {% if leave.created_by_admin %}
+                                    <span class="badge bg-light text-dark border">Admin Recorded</span>
+                                {% else %}
+                                    <span class="badge bg-light text-muted border">Therapist Applied</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if leave.status == 'PENDING' %}
+                                    <span class="badge bg-warning text-dark px-2 py-1">Pending Approval</span>
+                                {% elif leave.status == 'APPROVED' %}
+                                    <span class="badge bg-success text-white px-2 py-1">Approved</span>
+                                {% elif leave.status == 'REJECTED' %}
+                                    <span class="badge bg-danger text-white px-2 py-1">Rejected</span>
+                                {% elif leave.status == 'CANCELLED' %}
+                                    <span class="badge bg-secondary text-white px-2 py-1">Cancelled</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ leave.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="small">
+                                {% if leave.status == 'APPROVED' %}
+                                    <div class="text-success fw-semibold">
+                                        <i class="bi bi-check-circle me-1"></i>Approved by {{ leave.approved_by.get_full_name|default:leave.approved_by.username|default:"Admin" }}
+                                    </div>
+                                    <div class="text-muted">{{ leave.approved_at|date:"d M Y, H:i" }}</div>
+                                    {% if leave.admin_remarks %}
+                                        <div class="text-dark mt-1"><em>Remarks: {{ leave.admin_remarks }}</em></div>
+                                    {% endif %}
+                                    {% if leave.is_early_return %}
+                                        <div class="badge bg-info text-dark mt-1">
+                                            Early Return: {{ leave.early_return_date|date:"d M Y" }}
+                                        </div>
+                                    {% endif %}
+                                {% elif leave.status == 'REJECTED' %}
+                                    <div class="text-danger fw-semibold">
+                                        <i class="bi bi-x-circle me-1"></i>Rejected by {{ leave.rejected_by.get_full_name|default:leave.rejected_by.username|default:"Admin" }}
+                                    </div>
+                                    <div class="text-muted">{{ leave.rejected_at|date:"d M Y, H:i" }}</div>
+                                    {% if leave.admin_remarks %}
+                                        <div class="text-danger mt-1"><em>Reason: {{ leave.admin_remarks }}</em></div>
+                                    {% endif %}
+                                {% elif leave.status == 'CANCELLED' %}
+                                    <div class="text-muted">Cancelled by applicant</div>
+                                {% else %}
+                                    <div class="text-warning">Awaiting administrator decision</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                {% if leave.status == 'PENDING' %}
+                                    <div class="btn-group btn-group-sm">
+                                        <!-- Approve Modal Trigger -->
+                                        <button type="button" class="btn btn-success btn-sm py-1 px-2" data-bs-toggle="modal" data-bs-target="#approveModal-{{ leave.id }}">
+                                            <i class="bi bi-check-lg"></i> Approve
+                                        </button>
+                                        <!-- Reject Modal Trigger -->
+                                        <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2" data-bs-toggle="modal" data-bs-target="#rejectModal-{{ leave.id }}">
+                                            <i class="bi bi-x-lg"></i> Reject
+                                        </button>
+                                    </div>
+
+                                    <!-- Approve Modal -->
+                                    <div class="modal fade" id="approveModal-{{ leave.id }}" tabindex="-1" aria-hidden="true" style="text-align: left;">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header" style="background-color: var(--spatrack-soft-cream); border-bottom-color: var(--spatrack-light-brown);">
+                                                    <h5 class="modal-title h6 brand-font" style="color: var(--spatrack-primary-brown);">
+                                                        <i class="bi bi-check-circle me-1 text-success"></i> Approve Leave Request
+                                                    </h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <form method="post" action="{% url 'therapists:leave_approve' leave.id %}">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                    <div class="modal-body">
+                                                        <p class="mb-2">Are you sure you want to approve leave for <strong>{{ leave.therapist.full_name }}</strong>?</p>
+                                                        <div class="p-2 mb-3 rounded small bg-light border">
+                                                            <div><strong>Period:</strong> {{ leave.start_date|date:"d M Y" }} to {{ leave.end_date|date:"d M Y" }} ({{ leave.duration_days }} days)</div>
+                                                            <div><strong>Type:</strong> {{ leave.get_leave_type_display }}</div>
+                                                            <div><strong>Reason:</strong> {{ leave.reason }}</div>
+                                                        </div>
+                                                        <div class="mb-2">
+                                                            <label class="form-label small fw-semibold">Approval Remarks (Optional)</label>
+                                                            <textarea name="admin_remarks" class="form-control form-control-sm" rows="2" placeholder="Optional comments for practitioner..."></textarea>
+                                                        </div>
+                                                        <small class="text-muted d-block">
+                                                            Note: If this therapist has existing confirmed appointments during this period, you will be shown a review screen.
+                                                        </small>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                        <button type="submit" class="btn btn-sm btn-success">Confirm Approval</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Reject Modal -->
+                                    <div class="modal fade" id="rejectModal-{{ leave.id }}" tabindex="-1" aria-hidden="true" style="text-align: left;">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header" style="background-color: #ffebee;">
+                                                    <h5 class="modal-title h6 brand-font text-danger">
+                                                        <i class="bi bi-x-circle me-1"></i> Reject Leave Request
+                                                    </h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <form method="post" action="{% url 'therapists:leave_reject' leave.id %}">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                    <div class="modal-body">
+                                                        <p class="mb-2">Reject leave application for <strong>{{ leave.therapist.full_name }}</strong> ({{ leave.start_date|date:"d M Y" }} to {{ leave.end_date|date:"d M Y" }}):</p>
+                                                        <div class="mb-2">
+                                                            <label class="form-label small fw-semibold">Rejection Reason / Remarks <span class="text-danger">*</span></label>
+                                                            <textarea name="admin_remarks" class="form-control form-control-sm" rows="3" required placeholder="State reason for rejection so the therapist understands..."></textarea>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                                                        <button type="submit" class="btn btn-sm btn-danger">Confirm Rejection</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted small">&mdash;</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-calendar-check fs-2 d-block mb-2" style="color: var(--spatrack-gold-beige);"></i>
+                                No leave records found matching the selected filter.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
